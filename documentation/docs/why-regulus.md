@@ -1,8 +1,7 @@
 # Why Regulus
 
 !!! note "Status"
-    Some capabilities described here are not built yet, notably RFC 9421 signing
-    ([#22](https://github.com/esploro-group/regulus/issues/22)) and per-event audit signatures
+    Some capabilities described here are not built yet, notably per-event audit signatures
     ([#23](https://github.com/esploro-group/regulus/issues/23)). See
     [Project status](status.md).
 

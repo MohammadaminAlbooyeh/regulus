@@ -7,6 +7,17 @@ API may change between minor versions.
 ## [Unreleased]
 
 ### Added
+- **RFC 9421 signing and verification for cross-org A2A calls.** `HttpMessageSignatureSigner`
+  now implements `sign()` and `verify()` with Ed25519 keys from a `KeyProvider` (JCA
+  `PrivateKey`/`PublicKey` handles via the new `Ed25519` helper in `regulus-ai-identity`). The
+  signature base covers `@method`, `@target-uri`, `content-digest`, `regulus-tenant`,
+  `regulus-correlation-id`, `regulus-identity-adapter` and a base64url `regulus-identity` snapshot
+  of the caller's `Identity`, so the verifier rebuilds the caller's principal, claims and
+  provenance. `sign()` emits `Signature-Input`, `Signature` and the covered `Regulus-*` headers;
+  `verify()` checks the Ed25519 signature, rebuilds the `Identity`, validates the body against
+  `Content-Digest`, rejects timestamps outside the replay window and nonces seen within it, and
+  returns the caller's `Identity` for `IdentityHolder`. Tested with an RFC 9421 Appendix B.2.6
+  Ed25519 test vector and round-trip/tamper/replay cases (#22).
 - Go ADK adapter (`adapters/go`): `regulusadk.NewPlugin` enforces the Regulus controls through ADK Go lifecycle callbacks against `regulus-server`, with fail-closed checks, session-state mapping, an offline example agent, a `go-adapter` CI job and audit-chain verification (#92)
 - One shared catalogue for built-in PII patterns (`PiiCatalogue` in `regulus-ai-privacy`), used by the ADK privacy plugin, `PiiPatternFilter` and the LangChain4j guardrails: HMRC NIM39110 NINO rules, consistent sort-code separators, case-insensitive NINO/postcode, IBAN MOD 97-10, NHS modulus-11 and Luhn card checks now agree across components (#47).
 - Python adapter: `regulus_adk.pydantic_ai.RegulusCapability`, a Pydantic AI capability that sends each run, model request, model response and tool call to regulus-server for PII redaction, policy, the kill switch and the audit chain, mapping `require_confirmation` onto Pydantic AI's deferred tool approval and failing closed (optional `pydantic-ai` extra) (#340)

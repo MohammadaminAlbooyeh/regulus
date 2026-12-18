@@ -1,9 +1,8 @@
 # Security architecture
 
 !!! note "Status"
-    This page is the design contract. Two parts are not implemented yet: RFC 9421
-    signing for A2A calls ([#22](https://github.com/esploro-group/regulus/issues/22)) and per-event audit signatures
-    ([#23](https://github.com/esploro-group/regulus/issues/23)). The hash chain and
+    This page is the design contract. One part is not implemented yet: per-event audit signatures
+    ([#23](https://github.com/esploro-group/regulus/issues/23)). RFC 9421 signing for A2A calls, the hash chain and
     `regulus audit verify` work today. See [Project status](../status.md).
 
 This page is the contract. The threat model, the SPI signatures, the trust
@@ -254,13 +253,16 @@ public interface A2ARequestSigner {
 
 The signature base includes, in order:
 
-1. `"@method"` — request method (e.g. `POST`)
+1. `"@method"` — request method
 2. `"@target-uri"` — full URI
 3. `"content-digest"` — `sha-256=:...:` of the body
 4. `"regulus-tenant"` — caller tenant id
 5. `"regulus-correlation-id"` — correlation id, surfaced into the audit
    trail on the receiving side
 6. `"regulus-identity-adapter"` — which adapter minted the caller
+7. `"regulus-identity"` — base64url JSON snapshot of the caller's
+   `Identity` (principal, claims, provenance) so the verifier rebuilds the
+   exact identity the signer saw
 
 Replay protection: every signature carries a unique `nonce` parameter
 and a `created` timestamp. Verifiers reject nonces seen within the
