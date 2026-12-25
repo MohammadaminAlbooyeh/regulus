@@ -18,6 +18,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -50,12 +51,7 @@ public class LlmAutoConfiguration {
 
         // Use preset if specified, otherwise build from properties
         if (rp.getPreset() != null && !rp.getPreset().isBlank()) {
-            return switch (rp.getPreset().toLowerCase()) {
-                case "high-throughput" -> ResilienceConfig.highThroughput();
-                case "low-latency" -> ResilienceConfig.lowLatency();
-                case "financial" -> ResilienceConfig.financial();
-                default -> ResilienceConfig.defaults();
-            };
+            return fromPreset(rp.getPreset());
         }
 
         return ResilienceConfig.builder()
@@ -74,6 +70,20 @@ public class LlmAutoConfiguration {
             .rateLimitTimeoutSeconds(rp.getRateLimitTimeoutSeconds())
             .timeoutSeconds(rp.getTimeoutSeconds())
             .build();
+    }
+
+    static ResilienceConfig fromPreset(String preset) {
+        return switch (preset.trim().toLowerCase(Locale.ROOT)) {
+            case "defaults" -> ResilienceConfig.defaults();
+            case "high-throughput" -> ResilienceConfig.highThroughput();
+            case "low-latency" -> ResilienceConfig.lowLatency();
+            case "financial" -> ResilienceConfig.financial();
+            default -> {
+                log.warn("Unknown resilience preset '{}', expected one of: defaults, high-throughput, "
+                    + "low-latency, financial. Using defaults.", preset);
+                yield ResilienceConfig.defaults();
+            }
+        };
     }
 
     @Bean

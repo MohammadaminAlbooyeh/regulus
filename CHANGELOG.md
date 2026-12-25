@@ -193,6 +193,7 @@ API may change between minor versions.
 
 ### Fixed
 
+- `regulus.ai.llm.resilience.preset` is matched with `Locale.ROOT`, so `FINANCIAL` or `High-Throughput` work on a Turkish-locale JVM, and an unknown preset now logs a warning instead of silently using the default settings (#346).
 - `McpPromptManager.executePrompt` reports a missing required argument when the arguments are `null` or the value is `null`, instead of failing with a `NullPointerException` (#296).
 - `iso20022_validate` lower-cases the message type with `Locale.ROOT`, so `PAIN.001` and `PAIN.002` are recognised under a Turkish default locale.
 Quickstart now leads with the offline ADK demo plus `audit verify`, and `regulus init` materialises a complete Gradle wrapper (scripts, jar and properties) so the scaffold runs with only JDK 21 — no local Gradle or wrapper copy needed (#339).
