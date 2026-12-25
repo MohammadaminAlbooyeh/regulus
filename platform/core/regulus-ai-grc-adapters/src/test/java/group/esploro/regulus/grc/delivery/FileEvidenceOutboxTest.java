@@ -5,14 +5,19 @@ import group.esploro.regulus.grc.GrcEvidenceEnvelope;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FileEvidenceOutboxTest {
 
@@ -131,6 +136,48 @@ class FileEvidenceOutboxTest {
                 });
         // dead letters survive a restart too
         assertThat(new FileEvidenceOutbox(root, clock).deadLetters()).hasSize(1);
+    }
+
+    @Test
+    void pendingSkipsEntriesDeliveredWhileItIsListing() throws InterruptedException {
+        FileEvidenceOutbox outbox = new FileEvidenceOutbox(root, clock);
+        GrcEvidenceEnvelope envelope = envelope("EV-1");
+        AtomicReference<Throwable> writerFailure = new AtomicReference<>();
+        long deadline = System.nanoTime() + Duration.ofSeconds(1).toNanos();
+        Thread writer = new Thread(() -> {
+            try {
+                while (System.nanoTime() < deadline) {
+                    outbox.markDelivered(outbox.store(envelope));
+                }
+            } catch (Throwable t) {
+                writerFailure.set(t);
+            }
+        });
+
+        writer.start();
+        try {
+            while (System.nanoTime() < deadline) {
+                outbox.pending();
+            }
+        } finally {
+            writer.join();
+        }
+
+        assertThat(writerFailure.get()).isNull();
+    }
+
+    @Test
+    void anUnparseableEntryStillThrows() throws IOException {
+        FileEvidenceOutbox outbox = new FileEvidenceOutbox(root, clock);
+        Files.writeString(root.resolve("pending").resolve("bad.json"), "{not json");
+        Files.writeString(root.resolve("dead-letter").resolve("bad.json"), "{not json");
+
+        assertThatThrownBy(outbox::pending)
+                .isInstanceOf(UncheckedIOException.class)
+                .hasMessageContaining("Corrupt or unreadable outbox entry");
+        assertThatThrownBy(outbox::deadLetters)
+                .isInstanceOf(UncheckedIOException.class)
+                .hasMessageContaining("Corrupt or unreadable outbox entry");
     }
 
     static GrcEvidenceEnvelope envelope(String eventId) {

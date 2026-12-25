@@ -194,6 +194,7 @@ API may change between minor versions.
 
 ### Fixed
 
+- `FileEvidenceOutbox.pending()`/`deadLetters()` no longer throw when an entry is delivered or dead-lettered concurrently with the listing; the vanished entry is silently skipped (#313).
 - `regulus.ai.llm.resilience.preset` is matched with `Locale.ROOT`, so `FINANCIAL` or `High-Throughput` work on a Turkish-locale JVM, and an unknown preset now logs a warning instead of silently using the default settings (#346).
 - `McpPromptManager.executePrompt` reports a missing required argument when the arguments are `null` or the value is `null`, instead of failing with a `NullPointerException` (#296).
 - `iso20022_validate` lower-cases the message type with `Locale.ROOT`, so `PAIN.001` and `PAIN.002` are recognised under a Turkish default locale.

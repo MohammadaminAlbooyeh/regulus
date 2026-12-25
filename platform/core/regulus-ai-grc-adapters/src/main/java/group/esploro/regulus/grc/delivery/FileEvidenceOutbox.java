@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -19,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -70,10 +72,9 @@ public final class FileEvidenceOutbox implements EvidenceOutbox {
     @Override
     public List<OutboxEntry> pending() {
         return jsonFiles(pendingDir).stream()
-                .map(file -> {
-                    PendingRecord record = read(file, PendingRecord.class);
-                    return new OutboxEntry(idOf(file), record.envelope(), record.attempts(), record.nextAttemptAt());
-                })
+                .flatMap(file -> read(file, PendingRecord.class).stream()
+                        .map(record -> new OutboxEntry(
+                                idOf(file), record.envelope(), record.attempts(), record.nextAttemptAt())))
                 .toList();
     }
 
@@ -85,11 +86,8 @@ public final class FileEvidenceOutbox implements EvidenceOutbox {
     @Override
     public void reschedule(String id, int attempts, Instant nextAttemptAt) {
         Path file = pendingDir.resolve(id + JSON);
-        if (!Files.exists(file)) {
-            return;
-        }
-        PendingRecord current = read(file, PendingRecord.class);
-        write(file, new PendingRecord(current.envelope(), attempts, nextAttemptAt));
+        read(file, PendingRecord.class).ifPresent(current ->
+                write(file, new PendingRecord(current.envelope(), attempts, nextAttemptAt)));
     }
 
     @Override
@@ -101,23 +99,22 @@ public final class FileEvidenceOutbox implements EvidenceOutbox {
     @Override
     public void markDeadLettered(String id, int attempts, String reason) {
         Path pendingFile = pendingDir.resolve(id + JSON);
-        if (!Files.exists(pendingFile)) {
-            return;
-        }
-        PendingRecord current = read(pendingFile, PendingRecord.class);
-        write(deadLetterDir.resolve(id + JSON), new DeadRecord(current.envelope(), attempts, reason));
-        io(() -> Files.delete(pendingFile), "Cannot remove dead-lettered outbox entry " + id);
-        log.warn("Moved outbox entry {} to dead-letter: {}", id, reason);
+        read(pendingFile, PendingRecord.class).ifPresent(current -> {
+            write(deadLetterDir.resolve(id + JSON), new DeadRecord(current.envelope(), attempts, reason));
+            io(() -> Files.delete(pendingFile), "Cannot remove dead-lettered outbox entry " + id);
+            log.warn("Moved outbox entry {} to dead-letter: {}", id, reason);
+        });
     }
 
     @Override
     public List<DeadLetter> deadLetters() {
         return jsonFiles(deadLetterDir).stream()
-                .map(file -> {
-                    DeadRecord record = read(file, DeadRecord.class);
-                    OutboxEntry entry = new OutboxEntry(idOf(file), record.envelope(), record.attempts(), null);
-                    return new DeadLetter(entry, record.reason());
-                })
+                .flatMap(file -> read(file, DeadRecord.class).stream()
+                        .map(record -> {
+                            OutboxEntry entry = new OutboxEntry(
+                                    idOf(file), record.envelope(), record.attempts(), null);
+                            return new DeadLetter(entry, record.reason());
+                        }))
                 .toList();
     }
 
@@ -137,8 +134,15 @@ public final class FileEvidenceOutbox implements EvidenceOutbox {
         return name.substring(0, name.length() - JSON.length());
     }
 
-    private <T> T read(Path file, Class<T> type) {
-        return call(() -> mapper.readValue(file.toFile(), type), "Corrupt or unreadable outbox entry " + file);
+    /** Empty when the file has gone: the entry was delivered or dead-lettered after it was listed. */
+    private <T> Optional<T> read(Path file, Class<T> type) {
+        try {
+            return Optional.of(mapper.readValue(Files.readAllBytes(file), type));
+        } catch (NoSuchFileException gone) {
+            return Optional.empty();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Corrupt or unreadable outbox entry " + file, e);
+        }
     }
 
     private void write(Path file, Object record) {
@@ -183,22 +187,9 @@ public final class FileEvidenceOutbox implements EvidenceOutbox {
         }
     }
 
-    private static <T> T call(IoCall<T> action, String failureMessage) {
-        try {
-            return action.call();
-        } catch (IOException e) {
-            throw new UncheckedIOException(failureMessage, e);
-        }
-    }
-
     @FunctionalInterface
     private interface IoRun {
         void run() throws IOException;
-    }
-
-    @FunctionalInterface
-    private interface IoCall<T> {
-        T call() throws IOException;
     }
 
     private record PendingRecord(GrcEvidenceEnvelope envelope, int attempts, Instant nextAttemptAt) {
