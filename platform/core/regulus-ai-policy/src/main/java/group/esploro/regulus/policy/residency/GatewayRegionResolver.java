@@ -70,7 +70,8 @@ public class GatewayRegionResolver {
     GatewayRegionResolver(String gatewayUrl, String apiKey, Duration ttl, Map<String, String> overrides,
                           Clock clock) {
         URI uri = URI.create(Objects.requireNonNull(gatewayUrl, "gatewayUrl"));
-        if (uri.getHost() == null || uri.getUserInfo() != null || uri.getQuery() != null) {
+        boolean web = "http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme());
+        if (!web || uri.getHost() == null || uri.getUserInfo() != null || uri.getQuery() != null) {
             // The URL is written to the audit trail, so it must not be able to carry a secret.
             throw new IllegalArgumentException(
                 "Gateway URL must be an http(s) URL with a host and no credentials or query");

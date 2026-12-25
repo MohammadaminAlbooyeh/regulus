@@ -68,3 +68,6 @@ local.properties
 # Vertex / agent runtime artefacts
 agent_engine_logs/
 *.session-export.json
+
+# Audit log written by a local regulus-server
+regulus-audit.jsonl

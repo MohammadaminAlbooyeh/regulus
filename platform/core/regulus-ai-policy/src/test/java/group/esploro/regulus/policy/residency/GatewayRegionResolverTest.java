@@ -164,6 +164,13 @@ class GatewayRegionResolverTest {
             .hasMessageNotContaining("secret");
     }
 
+    @Test
+    void rejectsAGatewayUrlThatIsNotHttp() {
+        assertThatThrownBy(() -> new GatewayRegionResolver(
+                "ftp://gw.internal", null, Duration.ofSeconds(60), Map.of()))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private void assertAllowed(String model, String region) {
         var result = resolver(Map.of()).check(model, UK);
 
