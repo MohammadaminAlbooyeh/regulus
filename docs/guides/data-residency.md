@@ -175,6 +175,64 @@ for (DataResidencyViolation v : violations) {
 
 ---
 
+## Behind an LLM gateway
+
+If model calls go through a LiteLLM-compatible gateway, the gateway URL says nothing about where a
+call is processed, and one model name can stand for several deployments in different regions.
+Regulus can read the gateway's `GET /model/info` and check every deployment behind a model name.
+
+```yaml
+regulus:
+  ai:
+    safety:
+      data-residency:
+        enabled: true                 # required; the gateway settings are ignored without it
+        allowed-regions: [europe-west2, eu-west-2, uksouth]
+        gateway:
+          url: https://llm-gateway.internal
+          api-key: ${LLM_GATEWAY_KEY}
+          ttl: 60s                    # how long a /model/info response is reused
+          overrides:
+            local-llama: uksouth      # only for deployments whose region cannot be determined
+            "[llama-3.1-local]": uksouth   # brackets keep the dots in a model name
+```
+
+**Your application must call the check before each model call.** The starter does not intercept
+model calls.
+
+```java
+var decision = dataResidencyEnforcer.checkModel("uk-chat");
+if (!decision.allowed()) {
+    throw new IllegalStateException(decision.reason());
+}
+```
+
+- Every deployment must be in an allowed region. `model-region-restrictions` narrows the set for
+  a model.
+- An unreadable gateway, an unlisted model or an unknown region blocks the call.
+  `allow-unknown-regions` and `block-violations` do not change this.
+- Each decision is written to the audit trail with the model, the regions found, the gateway URL
+  and a SHA-256 of the response. Startup fails if a gateway URL is set and there is no
+  `AuditLogger`. Enable `regulus.ai.observability.audit.integrity` for a tamper-evident chain.
+
+### What is not checked
+
+- Router fallbacks from one model name to another, which `/model/info` does not report.
+- Bedrock cross-region inference profiles (`eu.`, `us.`, `global.` model ids), which can process
+  outside `aws_region_name`.
+- Region names are matched anywhere in an `api_base` host, so a resource merely named
+  `...-uksouth` counts as `uksouth`.
+- The ADK plugins and the Python adapter do not consult the gateway yet.
+
+### The gateway keeps its own copy
+
+A gateway's request logs can hold a second copy of prompts and responses. Give them the same
+residency and retention treatment as the Regulus audit trail, or turn message logging off. In
+LiteLLM-style configuration that is `litellm_settings.turn_off_message_logging`; check your
+gateway's documentation.
+
+---
+
 ## Cloud Region Mapping
 
 ### Google Cloud Platform (GCP)

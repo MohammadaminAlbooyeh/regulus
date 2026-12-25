@@ -17,6 +17,8 @@ dependencies {
     api(project(":platform:core:regulus-ai-privacy"))
     api(project(":platform:core:regulus-ai-kill-switch"))
     api(project(":platform:core:regulus-ai-policy"))
+    // Audit events for gateway residency decisions
+    api(project(":platform:core:regulus-ai-observability"))
 
     // Spring Boot
     api("org.springframework.boot:spring-boot-starter")
@@ -24,4 +26,9 @@ dependencies {
 
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+}
+
+tasks.processTestResources {
+    // The /model/info response recorded from a real gateway, shared with the resolver's tests.
+    from(rootProject.file("platform/core/regulus-ai-policy/src/test/resources/gateway/litellm-model-info.json"))
 }

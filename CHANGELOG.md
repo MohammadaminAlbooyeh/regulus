@@ -7,7 +7,8 @@ API may change between minor versions.
 ## [Unreleased]
 
 ### Added
-- `GatewayRegionResolver` in `regulus-ai-policy` reads a LiteLLM-compatible gateway's `/model/info` and works out which regions each model name can be routed to. A model passes only if every deployment behind it is in an allowed region. It is not yet consulted by any residency check; that wiring comes next (part of #265).
+- `GatewayRegionResolver` in `regulus-ai-policy` reads a LiteLLM-compatible gateway's `/model/info` and works out which regions each model name can be routed to. A model passes only if every deployment behind it is in an allowed region. It is not yet consulted by the ADK or Python paths (part of #265).
+- With `regulus.ai.safety.data-residency.gateway.url` set, `DataResidencyEnforcer.checkModel(modelName)` checks a gateway model before you call it and writes each decision to the audit trail. The safety starter now depends on `regulus-ai-observability` (part of #265).
 - Add request correlation IDs to the ADK Spring Boot starter. Validate inbound
   `X-Request-Id` and `traceparent` headers, generate a UUID when needed, return
   the ID in the response and propagate it to the MDC and audit events while

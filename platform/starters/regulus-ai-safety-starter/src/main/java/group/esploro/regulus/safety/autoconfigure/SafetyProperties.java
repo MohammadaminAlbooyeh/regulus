@@ -131,8 +131,8 @@ public class SafetyProperties {
     }
 
     /**
-     * LLM gateway settings for {@code GatewayRegionResolver}. These are bound but not yet
-     * used: no residency check consults the gateway until the resolver is wired in (#265).
+     * LLM gateway settings for {@code GatewayRegionResolver}. Used by
+     * {@code DataResidencyEnforcer.checkModel} when data residency is enabled and a URL is set.
      */
     public static class GatewayProperties {
         private String url;
