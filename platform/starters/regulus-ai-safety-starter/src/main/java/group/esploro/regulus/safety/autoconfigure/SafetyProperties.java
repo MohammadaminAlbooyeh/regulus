@@ -2,7 +2,10 @@ package group.esploro.regulus.safety.autoconfigure;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Configuration properties for safety features.
@@ -111,6 +114,7 @@ public class SafetyProperties {
         private boolean blockViolations = true;
         private boolean enforceUkResidency = true;
         private boolean allowUnknownRegions = false;
+        private GatewayProperties gateway = new GatewayProperties();
 
         public boolean isEnabled() { return enabled; }
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
@@ -122,6 +126,28 @@ public class SafetyProperties {
         public void setEnforceUkResidency(boolean enforceUkResidency) { this.enforceUkResidency = enforceUkResidency; }
         public boolean isAllowUnknownRegions() { return allowUnknownRegions; }
         public void setAllowUnknownRegions(boolean allowUnknownRegions) { this.allowUnknownRegions = allowUnknownRegions; }
+        public GatewayProperties getGateway() { return gateway; }
+        public void setGateway(GatewayProperties gateway) { this.gateway = gateway; }
+    }
+
+    /**
+     * LLM gateway settings for {@code GatewayRegionResolver}. These are bound but not yet
+     * used: no residency check consults the gateway until the resolver is wired in (#265).
+     */
+    public static class GatewayProperties {
+        private String url;
+        private String apiKey;
+        private Duration ttl = Duration.ofSeconds(60);
+        private Map<String, String> overrides = new LinkedHashMap<>();
+
+        public String getUrl() { return url; }
+        public void setUrl(String url) { this.url = url; }
+        public String getApiKey() { return apiKey; }
+        public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+        public Duration getTtl() { return ttl; }
+        public void setTtl(Duration ttl) { this.ttl = ttl; }
+        public Map<String, String> getOverrides() { return overrides; }
+        public void setOverrides(Map<String, String> overrides) { this.overrides = overrides; }
     }
 
     public static class PrivacyProperties {

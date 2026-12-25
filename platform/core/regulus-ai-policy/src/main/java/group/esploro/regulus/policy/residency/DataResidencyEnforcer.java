@@ -210,7 +210,7 @@ public class DataResidencyEnforcer {
         );
     }
 
-    private String extractRegionFromEndpoint(String endpoint) {
+    static String extractRegionFromEndpoint(String endpoint) {
         if (endpoint == null) return null;
 
         // GCP patterns

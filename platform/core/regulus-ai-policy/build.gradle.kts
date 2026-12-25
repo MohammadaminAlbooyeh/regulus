@@ -22,6 +22,9 @@ dependencies {
     // JSON Path for payload inspection
     implementation("com.jayway.jsonpath:json-path")
 
+    // Parsing the gateway's /model/info response
+    implementation("com.fasterxml.jackson.core:jackson-databind")
+
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.assertj:assertj-core:3.25.3")
