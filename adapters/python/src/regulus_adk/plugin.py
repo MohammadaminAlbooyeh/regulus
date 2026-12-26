@@ -17,6 +17,7 @@ from google.genai import types
 
 from . import state as regulus_state
 from .client import Decision, RegulusClient
+from .gateway import GatewayRegionResolver, Resolution
 
 log = logging.getLogger("regulus_adk")
 
@@ -45,6 +46,11 @@ class RegulusPlugin(BasePlugin):
     check is a block (code ``control_plane_unreachable``), and a failure to write an audit
     event raises ``RegulusUnavailableError``, which stops the run.
 
+    With a ``gateway`` resolver, ``before_model_callback`` also checks every deployment behind
+    the model name at the LLM gateway, and records each decision as ``residency.gateway``.
+    This is in addition to the server's check of ``regulus.region``. The resolver does not
+    verify that the agent's model really sends its calls through that gateway.
+
     Register it first in ``App(plugins=[...])`` so blocked calls never reach other plugins.
     """
 
@@ -56,6 +62,7 @@ class RegulusPlugin(BasePlugin):
         token: str | None = None,
         timeout: float | None = None,
         name: str = "regulus",
+        gateway: GatewayRegionResolver | None = None,
     ) -> None:
         """Initialize the plugin with an existing client or connection settings.
 
@@ -85,6 +92,7 @@ class RegulusPlugin(BasePlugin):
             if client is not None
             else RegulusClient(base_url, token=token, timeout=timeout)
         )
+        self.gateway = gateway
 
     # ── run and agent ────────────────────────────────────────────────────────
 
@@ -120,7 +128,8 @@ class RegulusPlugin(BasePlugin):
         # Tool results go to the control plane as extra ``texts`` entries after the text parts,
         # so they are redacted in the same scope (``<NINO_1>`` means one value per request).
         texts = [p.text for p in parts] + [s for strings in leaves for s in strings]
-        d = await self.client.check("model", _from_callback(callback_context),
+        ctx = _from_callback(callback_context)
+        d = await self.client.check("model", ctx,
                                     target=_model_id(callback_context, llm_request), texts=texts)
         if d.allowed and len(d.texts) != len(texts):
             d = Decision.unreachable(
@@ -129,6 +138,10 @@ class RegulusPlugin(BasePlugin):
             if d.halts:
                 _end_invocation(callback_context)
             return _refusal_response(d)
+        if self.gateway is not None:
+            refusal = await self._check_gateway(self.gateway, ctx, callback_context, llm_request)
+            if refusal is not None:
+                return _refusal_response(refusal)
         for part, text in zip(parts, d.texts):
             part.text = text
         redacted = iter(d.texts[len(parts):])
@@ -140,6 +153,29 @@ class RegulusPlugin(BasePlugin):
                 part.function_response = fr.model_copy(
                     update={"response": _replace_leaves(fr.response, iter(new))})
         return None
+
+    async def _check_gateway(
+        self, gateway: GatewayRegionResolver, ctx: dict[str, Any], cb: CallbackContext,
+        request: LlmRequest,
+    ) -> Decision | None:
+        """Checks and audits the gateway regions of the model; returns the refusal, if any."""
+        model = _gateway_model_name(cb, request)
+        r: Resolution = await gateway.check(model)
+        details: dict[str, Any] = {
+            "modelId": r.model_name, "regions": sorted(r.regions), "gatewayUrl": r.gateway_url,
+        }
+        if r.response_hash is not None:  # absent when the gateway could not be read
+            details["modelInfoSha256"] = r.response_hash
+        # Raises if it cannot be written, so no call goes out without a record.
+        await self.client.record(
+            ctx, type="policy_evaluation" if r.allowed else "policy_violation",
+            operation="residency.gateway", resource=model,
+            outcome="success" if r.allowed else "blocked", message=r.reason, details=details,
+        )
+        if r.allowed:
+            return None
+        return Decision(decision="block", control="regulus-data-residency",
+                        code="residency_violation", reason=r.reason)
 
     async def after_model_callback(
         self, *, callback_context: CallbackContext, llm_response: LlmResponse
@@ -287,6 +323,19 @@ def _model_id(cb: CallbackContext, request: LlmRequest | None) -> str | None:
     if isinstance(model, str):
         return model or None
     return getattr(model, "model", None)
+
+
+def _gateway_model_name(cb: CallbackContext, request: LlmRequest) -> str:
+    """The ``model_name`` the gateway will receive for this request."""
+    name = _model_id(cb, request) or ""
+    agent = getattr(getattr(cb, "_invocation_context", None), "agent", None)
+    # The LiteLLM SDK behind ADK's LiteLlm strips its own provider prefix before sending.
+    # Matched by class name so that litellm does not have to be installed.
+    if any(c.__name__ == "LiteLlm" for c in type(getattr(agent, "model", None)).__mro__):
+        for prefix in ("litellm_proxy/", "openai/"):
+            if name.startswith(prefix):
+                return name[len(prefix):]
+    return name
 
 
 def _text_parts(contents: list[types.Content] | None) -> list[types.Part]:

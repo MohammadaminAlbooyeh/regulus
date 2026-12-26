@@ -7,6 +7,7 @@ API may change between minor versions.
 ## [Unreleased]
 
 ### Added
+- The Python adapter can check gateway model regions: pass `RegulusPlugin(gateway=GatewayRegionResolver(...))` and a model call is blocked unless every deployment behind the model name is in an allowed region. Each decision is audited (part of #265).
 - `GatewayRegionResolver` in `regulus-ai-policy` reads a LiteLLM-compatible gateway's `/model/info` and works out which regions each model name can be routed to. A model passes only if every deployment behind it is in an allowed region. It is not yet consulted by any residency check; that wiring comes next (part of #265).
 - Add request correlation IDs to the ADK Spring Boot starter. Validate inbound
   `X-Request-Id` and `traceparent` headers, generate a UUID when needed, return

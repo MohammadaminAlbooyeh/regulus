@@ -102,6 +102,44 @@ The session-state keys are the same as the Java `RegulusState` keys:
 | `regulus.identity.expires_at` | Token expiry as a timezone-aware `datetime` or an ISO instant with seconds and an offset, e.g. `2030-01-01T05:30:00+05:30` or `2030-01-01T00:00:00Z`. The adapter sends UTC. An unparseable value counts as expired. |
 | `regulus.attr.<name>` | Policy attributes, e.g. `regulus.attr.vulnerable_customer` |
 
+## Behind an LLM gateway
+
+If model calls go through a LiteLLM-compatible gateway, `regulus.region` does not say where a call
+is processed, and one model name can stand for deployments in several regions. Give the plugin a
+resolver and it reads the gateway's `GET /model/info` before each model call:
+
+```python
+import os
+from regulus_adk import GatewayRegionResolver, RegulusPlugin
+
+gateway = GatewayRegionResolver(
+    "https://llm-gateway.internal",
+    {"europe-west2", "eu-west-2", "uksouth"},   # the adapter's own allowlist, not the server's
+    api_key=os.environ["LLM_GATEWAY_KEY"],
+    ttl=60,                                      # seconds a /model/info response is reused
+    overrides={"local-llama": "uksouth"},        # only for deployments of unknown region
+)
+plugin = RegulusPlugin(gateway=gateway)
+```
+
+- Every deployment behind the model name must be in an allowed region. `model_regions` narrows the
+  set for a model.
+- An unreadable gateway, an unlisted model or an unknown region blocks the call, and the reason
+  names the deployment.
+- Each decision is audited as `residency.gateway` with the model, regions, gateway URL and a
+  SHA-256 of the response.
+- It is checked as well as `regulus.region`, not instead of it. Without `gateway`, nothing changes.
+- For ADK's `LiteLlm`, the `litellm_proxy/` or `openai/` prefix is removed to get the gateway's
+  model name.
+
+Not checked: that the agent's model really sends its calls through this gateway; router fallbacks
+from one model name to another; and Bedrock cross-region inference profiles (`eu.`, `us.`,
+`global.` model ids), which can process outside `aws_region_name`. Region names are matched
+anywhere in an `api_base` host.
+
+A gateway's request logs can hold a second copy of prompts and responses. Give them the same
+residency and retention treatment as the audit trail, or turn message logging off.
+
 ## Use the client without ADK
 
 `RegulusClient` needs only `httpx`; Google ADK is an optional extra for the plugin.

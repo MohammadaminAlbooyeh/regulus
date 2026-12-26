@@ -9,8 +9,9 @@ from typing import Any
 
 from . import state
 from .client import Decision, RegulusClient, RegulusUnavailableError
+from .gateway import GatewayRegionResolver
 
-__all__ = ["Decision", "RegulusClient", "RegulusPlugin", "RegulusUnavailableError", "state"]
+__all__ = ["Decision", "GatewayRegionResolver", "RegulusClient", "RegulusPlugin", "RegulusUnavailableError", "state"]
 __version__ = "0.1.0.dev0"
 
 
