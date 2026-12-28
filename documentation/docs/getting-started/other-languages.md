@@ -93,6 +93,45 @@ The adapter talks to the server over the
 `platform/server/regulus-server/src/main/resources/openapi.yaml`. Adapters must fail closed:
 if the server is unreachable or returns anything other than 200, treat the call as blocked.
 
+### Pydantic AI
+
+The same package also provides `RegulusCapability` for
+[Pydantic AI](https://github.com/pydantic/pydantic-ai) (`pydantic-ai-slim>=2.84,<3`):
+
+```bash
+pip install -e 'adapters/python[pydantic-ai]'
+```
+
+```python
+from pydantic_ai import Agent, DeferredToolRequests
+from regulus_adk import RegulusCapability, RegulusClient, state
+
+capability = RegulusCapability(
+    RegulusClient(),
+    {
+        state.PURPOSE_CODE: "account-servicing",
+        state.REGION: "europe-west2",
+        state.TENANT_ID: "acme",
+    },
+    # Optional per-run values from RunContext.deps:
+    # context_from=lambda ctx: {state.SUBJECT_ID: ctx.deps.subject_id},
+)
+
+agent = Agent(
+    "openai:gpt-4o",
+    name="assistant",
+    output_type=[str, DeferredToolRequests],
+    capabilities=[capability],
+)
+```
+
+`RegulusCapability` checks `run`, `agent`, `model`, `model_output` and `tool` against the same
+`regulus-server`, redacts PII in prompts and replies, maps `require_confirmation` to Pydantic AI's
+`ApprovalRequired` / `DeferredToolRequests` flow, records `agent.start`, `model.call`, `tool.call`
+(argument names only) and error events, and fails closed. See the
+[adapter README](https://github.com/esploro-group/regulus/tree/main/adapters/python#pydantic-ai)
+for the hook mapping.
+
 ## Go and TypeScript
 
 Not built yet. [#92](https://github.com/esploro-group/regulus/issues/92) (Go) and

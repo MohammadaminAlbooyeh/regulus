@@ -117,6 +117,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/KillSwitchState"
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
   /v1/kill-switch/{scope}/activate:
@@ -201,7 +202,7 @@ components:
       name: scope
       in: path
       required: true
-      description: "`global`, `app:<app_name>`, `tenant:<tenant_id>` or `agent:<agent_name>` (URL-encode the colon if your client needs to)."
+      description: "`global`, `app:<app_name>`, `tenant:<tenant_id>` or `agent:<agent_name>` (URL-encode the colon if your client needs to). Anything else is a `400`, and nothing is stored or recorded."
       schema:
         type: string
   requestBodies:

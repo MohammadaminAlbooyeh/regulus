@@ -267,6 +267,56 @@ class PolicyTestCommandTest {
     }
 
     @Test
+    void aQuotedNorwayFixtureMatchesANorwayRuleAndAnUnquotedOneIsRejected(@TempDir Path dir) throws Exception {
+        Path rules = Files.writeString(dir.resolve("rules.yaml"), """
+                apiVersion: regulus.esploro.io/v1
+                kind: PolicySet
+                metadata:
+                  id: norway-policy
+                  version: "1"
+                spec:
+                  rules:
+                    - id: block-norway
+                      clause: "example clause"
+                      when:
+                        jurisdiction: "NO"
+                      then:
+                        effect: block
+                        code: norway_blocked
+                        reason: Norway is blocked.
+                """);
+        Path quoted = Files.writeString(dir.resolve("quoted.yaml"), """
+                fixtures:
+                  - name: blocks Norway
+                    input:
+                      jurisdiction: "NO"
+                    expect:
+                      effect: block
+                      rule: block-norway
+                """);
+
+        Run quotedRun = Run.of("test", rules.toString(), quoted.toString());
+
+        assertThat(quotedRun.code).isZero();
+        assertThat(quotedRun.out).contains("1 passed, 0 failed");
+
+        Path unquoted = Files.writeString(dir.resolve("unquoted.yaml"), """
+                fixtures:
+                  - name: unquoted Norway
+                    input:
+                      jurisdiction: NO
+                    expect:
+                      effect: block
+                      rule: block-norway
+                """);
+
+        Run unquotedRun = Run.of("test", rules.toString(), unquoted.toString());
+
+        assertThat(unquotedRun.code).isEqualTo(2);
+        assertThat(unquotedRun.err).contains("NO was read as a boolean; quote it (\"NO\")");
+    }
+
+    @Test
     void policyCommandWithoutSubcommandPrintsUsage() {
         Run run = Run.of();
 

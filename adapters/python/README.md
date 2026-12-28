@@ -19,7 +19,7 @@ decisions, the same kill switch and the same hash-chained audit trail as Java ag
 | `before_agent_callback` | records `agent.start`, then kill switch and data residency |
 | `before_model_callback` | kill switch, identity expiry, policy, model risk, then PII redaction of every text part of the request and of every string in the tool results going back to the model (function-call arguments are left alone) |
 | `after_model_callback` | records `model.call`, then redacts PII in the reply |
-| `before_tool_callback` | kill switch, identity expiry and policy. A required confirmation uses ADK tool confirmation; the tool runs once a human confirms. |
+| `before_tool_callback` | kill switch, identity expiry and policy (receives tool arguments sent to `/v1/check`, never written to the audit trail). A required confirmation uses ADK tool confirmation; the tool runs once a human confirms. |
 | `after_tool_callback` | records `tool.call` with argument names only |
 | `on_model_error_callback`, `on_tool_error_callback`, `on_run_error_callback` | record `model.error`, `tool.error` and `run.error` |
 
@@ -142,14 +142,56 @@ residency and retention treatment as the audit trail, or turn message logging of
 
 ## Use the client without ADK
 
-`RegulusClient` needs only `httpx`; Google ADK is an optional extra for the plugin.
+`RegulusClient` needs only `httpx`; Google ADK and Pydantic AI are optional extras.
 An app on another framework (or none) can install just the client and call the same
 control plane:
 
 ```bash
-pip install -e adapters/python        # client only
-pip install -e 'adapters/python[adk]' # client + RegulusPlugin for Google ADK
+pip install -e adapters/python              # client only
+pip install -e 'adapters/python[adk]'       # client + RegulusPlugin for Google ADK
+pip install -e 'adapters/python[pydantic-ai]' # client + RegulusCapability for Pydantic AI
 ```
+
+## Pydantic AI
+
+`RegulusCapability` brings the same `regulus-server` controls (kill switch, identity expiry,
+policy checks, PII redaction, and the hash-chained audit trail) to a
+[Pydantic AI](https://github.com/pydantic/pydantic-ai) `Agent` (`pydantic-ai-slim>=2.84,<3`).
+
+```python
+from pydantic_ai import Agent, DeferredToolRequests
+from regulus_adk import RegulusCapability, RegulusClient, state
+
+client = RegulusClient()
+capability = RegulusCapability(
+    client,
+    {
+        state.PURPOSE_CODE: "account-servicing",
+        state.REGION: "europe-west2",
+        state.TENANT_ID: "acme",
+    },
+    # Optional per-run context derived from RunContext.deps:
+    # context_from=lambda ctx: {state.SUBJECT_ID: ctx.deps.subject_id},
+)
+
+agent = Agent(
+    "openai:gpt-4o",
+    name="assistant",
+    output_type=[str, DeferredToolRequests],  # needed if policy can return require_confirmation
+    capabilities=[capability],
+)
+```
+
+| Pydantic AI hook | Regulus controls (run by the server) |
+|---|---|
+| `before_run` | checks phase `run`, then records `agent.start` and checks phase `agent` (kill switch and data residency) with the agent name as target; on refusal or halt at either phase, raises `RegulusRefusedError` |
+| `before_model_request` | checks phase `model` over `UserPromptPart`, `SystemPromptPart`, and `TextPart` texts; replaces with redacted text, raises `SkipModelRequest` on block, or `RegulusRefusedError` on halt |
+| `after_model_request` | records `model.call`, then checks phase `model_output` over response `TextPart`s and returns redacted text or a refusal-only response |
+| `get_wrapper_toolset` | checks phase `tool` before executing each tool, sending the tool arguments to `/v1/check` as `args` (they are never audited); maps `require_confirmation` to `ApprovalRequired`, raises `RegulusRefusedError` on halt, returns `decision.as_tool_result()` on block, and records `tool.call` (argument names only) after allowed calls |
+| `on_run_error`, `on_model_request_error`, `on_tool_execute_error` | record `run.error`, `model.error`, and `tool.error`, then re-raise |
+
+`from regulus_adk import RegulusCapability` without the `pydantic-ai` extra raises an
+`ImportError` naming `regulus-adk[pydantic-ai]`.
 
 ```python
 from regulus_adk import RegulusClient

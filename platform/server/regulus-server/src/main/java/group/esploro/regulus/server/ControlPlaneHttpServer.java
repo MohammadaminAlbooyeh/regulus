@@ -48,6 +48,7 @@ public final class ControlPlaneHttpServer implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(ControlPlaneHttpServer.class);
     static final int MAX_BODY_BYTES = 1 << 20;
+    private static final List<String> NAMED_KILL_SWITCH_SCOPES = List.of("app", "tenant", "agent");
 
     static final ObjectMapper JSON = JsonMapper.builder()
             .addModule(new JavaTimeModule())
@@ -230,7 +231,7 @@ public final class ControlPlaneHttpServer implements AutoCloseable {
         }
         String[] parts = rest.split("/", 2);
         String scope = URLDecoder.decode(parts[0], StandardCharsets.UTF_8);
-        if (scope.isBlank()) throw new BadRequest("scope is required");
+        requireKillSwitchScope(scope);
         if (parts.length == 1) {
             requireMethod(method, "GET");
             send(ex, 200, Map.of("scope", scope, "active", store.isActive(scope)));
@@ -306,6 +307,18 @@ public final class ControlPlaneHttpServer implements AutoCloseable {
 
     private static void requireMethod(String actual, String expected) {
         if (!expected.equals(actual)) throw new BadRequest("Use " + expected);
+    }
+
+    /** Refuses a scope no call can match, such as {@code Global}: switching it on would stop nothing. */
+    private static void requireKillSwitchScope(String scope) {
+        if (scope.equals("global")) return;
+        int colon = scope.indexOf(':');
+        if (colon > 0 && NAMED_KILL_SWITCH_SCOPES.contains(scope.substring(0, colon))) {
+            String name = scope.substring(colon + 1);
+            if (!name.isBlank() && name.equals(name.strip())) return;
+        }
+        throw new BadRequest("Invalid kill-switch scope '" + scope + "'; use global, app:<app_name>, "
+                + "tenant:<tenant_id> or agent:<agent_name>");
     }
 
     private static <T> T read(HttpExchange ex, Class<T> type) throws IOException {

@@ -51,8 +51,9 @@ fails Consumer Duty even if it ticks SYSC boxes.
 - **Outsourcing governance (SYSC 13.9).** The LLM provider is an outsource.
   Records of why it was chosen, what alternatives exist, exit plan, audit
   rights. *Operational paperwork; Regulus surfaces the technical state.*
-- **Record-keeping (SYSC 9).** Most records 5 years; MiFID-relevant records
-  7 years. Audit retention must match.
+- **Record-keeping (SYSC 9).** SYSC 9.1.2: a common platform firm must retain
+  records kept under SYSC 9 that relate to its MiFID business for at least
+  five years. Audit retention must match.
 - **Four-outcomes alignment (Consumer Duty).** Per-agent justification
   showing which of the four outcomes the agent supports and how. Audit needs
   the outcome on the event.

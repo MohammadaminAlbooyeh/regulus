@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 /**
  * Data Residency enforcement for UK financial services compliance.
@@ -26,7 +27,23 @@ public class DataResidencyEnforcer {
     private final Map<String, DataClassification> dataClassifications;
     private final List<DataResidencyViolation> violations = Collections.synchronizedList(new ArrayList<>());
 
+    private final GatewayRegionResolver gateway;
+    private final Consumer<GatewayRegionResolver.Resolution> gatewayDecisions;
+
     public DataResidencyEnforcer(DataResidencyConfig config) {
+        this(config, null, resolution -> {});
+    }
+
+    /**
+     * @param config           residency rules
+     * @param gateway          resolver for models served through an LLM gateway, or null if none
+     * @param gatewayDecisions called with every gateway decision, allowed or blocked, before it is
+     *                         returned; an exception from it propagates to the caller
+     */
+    public DataResidencyEnforcer(DataResidencyConfig config, GatewayRegionResolver gateway,
+                                 Consumer<GatewayRegionResolver.Resolution> gatewayDecisions) {
+        this.gateway = gateway;
+        this.gatewayDecisions = Objects.requireNonNull(gatewayDecisions, "gatewayDecisions");
         this.config = config;
         this.allowedRegions = new HashSet<>(config.getAllowedRegions());
         this.dataClassifications = new HashMap<>(config.getDataClassifications());
@@ -123,6 +140,25 @@ public class DataResidencyEnforcer {
             return modelRegions;
         }
         return allowedRegions;
+    }
+
+    /**
+     * Check a model served through the LLM gateway. Call this before sending the request. Every
+     * deployment behind the model name must be in {@link #getAllowedRegionsForModel}. It blocks
+     * whatever {@code block-violations} and {@code allow-unknown-regions} say.
+     *
+     * @param modelName the gateway model name about to be called
+     * @return the decision; the caller must not make the call unless it is allowed
+     * @throws IllegalStateException if no gateway is configured
+     */
+    public GatewayRegionResolver.Resolution checkModel(String modelName) {
+        if (gateway == null) {
+            throw new IllegalStateException("No LLM gateway is configured for data residency");
+        }
+        GatewayRegionResolver.Resolution resolution =
+            gateway.check(modelName, getAllowedRegionsForModel(modelName));
+        gatewayDecisions.accept(resolution);
+        return resolution;
     }
 
     /**

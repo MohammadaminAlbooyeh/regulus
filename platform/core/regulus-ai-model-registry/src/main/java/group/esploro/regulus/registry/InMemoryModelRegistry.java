@@ -343,7 +343,7 @@ public class InMemoryModelRegistry implements ModelRegistry {
 
     private String generateModelId(ModelRegistryEntry entry) {
         return String.format("%s-%s-%s",
-            entry.name().toLowerCase().replaceAll("[^a-z0-9]", "-"),
+            entry.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "-"),
             entry.version().replaceAll("[^a-zA-Z0-9]", "-"),
             UUID.randomUUID().toString().substring(0, 8)
         );

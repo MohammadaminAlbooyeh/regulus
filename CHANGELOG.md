@@ -7,8 +7,10 @@ API may change between minor versions.
 ## [Unreleased]
 
 ### Added
+- Python adapter: `regulus_adk.pydantic_ai.RegulusCapability`, a Pydantic AI capability that sends each run, model request, model response and tool call to regulus-server for PII redaction, policy, the kill switch and the audit chain, mapping `require_confirmation` onto Pydantic AI's deferred tool approval and failing closed (optional `pydantic-ai` extra) (#340)
+- `GatewayRegionResolver` in `regulus-ai-policy` reads a LiteLLM-compatible gateway's `/model/info` and works out which regions each model name can be routed to. A model passes only if every deployment behind it is in an allowed region. It is not yet consulted by the ADK or Python paths (part of #265).
+- With `regulus.ai.safety.data-residency.gateway.url` set, `DataResidencyEnforcer.checkModel(modelName)` checks a gateway model before you call it and writes each decision to the audit trail. The safety starter now depends on `regulus-ai-observability` (part of #265).
 - The Python adapter can check gateway model regions: pass `RegulusPlugin(gateway=GatewayRegionResolver(...))` and a model call is blocked unless every deployment behind the model name is in an allowed region. Each decision is audited (part of #265).
-- `GatewayRegionResolver` in `regulus-ai-policy` reads a LiteLLM-compatible gateway's `/model/info` and works out which regions each model name can be routed to. A model passes only if every deployment behind it is in an allowed region. It is not yet consulted by any residency check; that wiring comes next (part of #265).
 - Add request correlation IDs to the ADK Spring Boot starter. Validate inbound
   `X-Request-Id` and `traceparent` headers, generate a UUID when needed, return
   the ID in the response and propagate it to the MDC and audit events while
@@ -139,6 +141,7 @@ API may change between minor versions.
   `RegulusPlugins.Builder.auditAllows(true)` (#263).
 - `KillSwitchStore.status(scope)` reports who activated a kill switch, why and when (`KillSwitchStatus`). `InMemoryKillSwitchStore` and `FileKillSwitchStore` fill it in, and the file store now records the activation time in its state file; files saved before this still open and report an unknown time (#87).
 - Kill-switch operator authorisation: `RegulusPlugins.Builder.killSwitchOperators((operator, scope) -> boolean)` decides who may activate, request the lifting of, or confirm the lifting of a scope (the default allows everyone). A refused change is not applied and is sealed on the audit chain as the new `KILL_SWITCH_UNAUTHORISED` event (outcome `BLOCKED`). In Java it throws `RegulusControlPlane.KillSwitchNotAuthorised`; `/v1/kill-switch/...` answers `403` with the event's `audit` reference and never repeats the operator (#87).
+- The audit chain's canonical form and hash are written down in `reference/audit-chain.md`: field order, string, number and timestamp encoding, and the four ways today's bytes differ from RFC 8785. Test vectors (`audit-chain/vectors.json`) are checked by `AuditChainVectorsTest` (#261).
 
 ### Changed
 
@@ -198,7 +201,16 @@ API may change between minor versions.
 
 ### Fixed
 
+- `regulus-server` answers `400 bad_request` for a kill-switch scope other than `global`, `app:<name>`, `tenant:<name>` or `agent:<name>`, instead of storing and auditing a switch such as `Global` or `tenant-acme` that never stops a call (#394).
+- Python adapter: the Pydantic AI capability now sends the `agent` phase check and records `agent.start` in `before_run`, matching the ADK plugin.
+- Python adapter: the Pydantic AI capability now sends tool arguments to `/v1/check` as `args`, so `when.args.<name>` rules evaluate Pydantic AI tool calls instead of failing closed with `numeric_condition_invalid`. The `tool.call` audit event still records argument names only.
+- `regulus-adk` (Python): `RegulusClient.check()` accepts a keyword-only `args` mapping and `before_tool_callback` forwards `tool_args` to `/v1/check`, so rules matching `when.args.<name>` evaluate Python tool calls properly while `after_tool_callback` continues to audit argument names only (#395).
+- `RateLimiter` keeps the time a partial token has earned when it refills, so a client sending slightly faster than the limit gets the configured rate instead of far fewer requests and extra HTTP 429s from `RateLimitFilter` (#371).
+- **`regulus policy test` no longer silently converts unquoted fixture values.** Identifier fields and claim values reject unquoted YAML 1.1 booleans and numbers with a quoting hint, as the policy loader does since #172, so `NO` no longer becomes `false` and `010` no longer becomes `8`. Attributes accept only `true`/`false` and reject numbers with a leading zero (#377).
+- `InMemoryModelRegistry` lower-cases the name with `Locale.ROOT` when generating a model ID, so `CREDIT RISK` no longer becomes `cred-t-r-sk-...` on a Turkish-locale JVM (#370).
+
 - `TOKEN` redaction upper-cases the field type with `Locale.ROOT`, so `[TOKEN:EMAIL]` no longer becomes `[TOKEN:EMAİL]` on a Turkish-locale JVM (#369).
+- `CostCalculator` and `TokenCounter` match model names with `Locale.ROOT`, so `GPT-4o-MINI` is priced on a Turkish-locale JVM; `calculate` rejects a null `TokenUsage` and negative token counts with `IllegalArgumentException` instead of pricing them silently (#334).
 - `ResilientLlmClient` matches retryable error messages against a `Locale.ROOT` lower-cased copy, so `TIMEOUT`, `CONNECTION` and `RATE LIMIT` errors are still retried on a Turkish-locale JVM (#368).
 - `FileEvidenceOutbox.pending()`/`deadLetters()` no longer throw when an entry is delivered or dead-lettered concurrently with the listing; the vanished entry is silently skipped (#313).
 - `regulus.ai.llm.resilience.preset` is matched with `Locale.ROOT`, so `FINANCIAL` or `High-Throughput` work on a Turkish-locale JVM, and an unknown preset now logs a warning instead of silently using the default settings (#346).

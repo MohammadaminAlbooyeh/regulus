@@ -4,8 +4,7 @@
 
 The PRA's Supervisory Statement 1/23 sets out model risk management
 principles for UK banks: maintain a model inventory, tier models by
-materiality, validate them independently, monitor them in production, and
-be able to switch them off rapidly.
+materiality, validate them independently, and monitor them in production.
 
 ## Who does it apply to?
 
@@ -18,18 +17,22 @@ decision (credit, capital, risk, pricing), you are in scope.
 
 ## The two-minute explainer
 
-SS1/23 came into force in May 2024. It's not AI-specific — it covers any
+SS1/23 took effect in May 2024; the text checked for this page is the
+version published 23 April 2026. It's not AI-specific — it covers any
 quantitative model the bank uses, from regulatory capital to retail credit
 scoring to AI agents. But because LLMs and agents are now embedded in
 production model risk, SS1/23 applies to them directly.
 
-The PRA's five principles:
+SS1/23 is structured around five principles:
 
-1. **Model identification and inventory.** Comprehensive, current.
-2. **Risk-tiering by materiality.** Higher tier → stricter controls.
-3. **Independent validation.** Pre-deployment + periodic.
-4. **Ongoing monitoring.** Drift, performance, fitness for purpose.
-5. **Capability to switch off.** Rapid model deactivation when needed.
+1. **Model identification and model risk classification** (1.1 definition,
+   1.2 inventory, 1.3 tiering).
+2. **Governance** (2.1 board through 2.6 externally developed models).
+3. **Model development, implementation, and use** (3.1–3.6).
+4. **Independent model validation** (4.1 validation function through 4.5
+   periodic revalidation; 4.4 covers performance monitoring).
+5. **Model risk mitigants** (5.1 post-model adjustments, 5.2 restrictions on
+   model use, 5.3 exceptions and escalations).
 
 For an AI agent built on ADK: the agent is a model. The LLM under it is a
 model. The chained tools and prompts are part of the model boundary. All of
@@ -133,18 +136,18 @@ regulus:
 PRA SS1/23 is the UK fin-services analogue of NIST AI RMF for model
 risk; the mapping is therefore very close:
 
-- **NIST AI RMF** — SS1/23 §2 (inventory) ↔ `MAP-4.1`. §3 (tiering) ↔
-  `MAP-4.1`. §4 (validation) ↔ `MEASURE-1.1`. §5 (monitoring) ↔
-  `MANAGE-4.1`. §6 (kill switch) ↔ `GOVERN-4.1`.
-- **ISO/IEC 42001** — SS1/23 §2-4 ↔ `A.5.2` + `A.6.2.3`. §5 ↔
-  `A.6.2.5` (operation and monitoring). §6 ↔ `A.6.2.8` (change
-  management).
+- **NIST AI RMF** — SS1/23 1.2 (inventory) ↔ `MAP-4.1`. 1.3 (tiering) ↔
+  `MAP-4.1`. 4.1 (validation) ↔ `MEASURE-1.1`. 4.4 (monitoring) ↔
+  `MANAGE-4.1`. The kill-switch row is removed: SS1/23 has no deactivation
+  requirement to map.
+- **ISO/IEC 42001** — ID mapping not re-checked in this change; the SS1/23
+  section labels it used were wrong and have been removed pending that check.
 
 ## Citations
 
 - PRA Supervisory Statement 1/23 — https://www.bankofengland.co.uk/prudential-regulation/publication/2023/may/model-risk-management-principles-for-banks-ss
-- SS1/23 §2 — model identification.
-- SS1/23 §3 — model risk tiering.
-- SS1/23 §4 — model validation.
-- SS1/23 §5 — model monitoring.
-- SS1/23 §6 — capability to deactivate.
+- PRA SS1/23, version published 23 April 2026 (text checked) — https://www.bankofengland.co.uk/-/media/boe/files/prudential-regulation/supervisory-statement/2026/liaf0126app5.pdf
+- SS1/23 1.2 — model inventory.
+- SS1/23 1.3 — model risk tiering.
+- SS1/23 4.1 — independent model validation function.
+- SS1/23 4.4 — model performance monitoring.

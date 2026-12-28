@@ -99,6 +99,14 @@ class RegulusUnavailableError(RuntimeError):
     """The control plane could not record an audit event. Raised so the run stops."""
 
 
+class RegulusRefusedError(RuntimeError):
+    """The control plane refused or halted a call where no safe return value exists."""
+
+    def __init__(self, decision: "Decision") -> None:
+        self.decision = decision
+        super().__init__(decision.refusal_message())
+
+
 @dataclass(frozen=True)
 class Decision:
     """The answer to ``POST /v1/check``."""
@@ -256,6 +264,7 @@ class RegulusClient:
         target: str | None = None,
         texts: list[str] | None = None,
         confirmation: str | None = None,
+        args: Mapping[str, Any] | None = None,
     ) -> Decision:
         """Runs the controls for one step. Never raises: on any failure it returns a block."""
         body: dict[str, Any] = {"phase": phase, "context": context}
@@ -265,6 +274,8 @@ class RegulusClient:
             body["texts"] = texts
         if confirmation:
             body["confirmation"] = confirmation
+        if args is not None:
+            body["args"] = dict(args)
         try:
             r = await self._http.post("/v1/check", json=body)
         except httpx.HTTPError as e:

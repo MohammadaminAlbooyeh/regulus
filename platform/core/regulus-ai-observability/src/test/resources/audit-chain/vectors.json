@@ -1,0 +1,366 @@
+{
+  "description" : "Test vectors for the Regulus audit-chain canonical form. Generated from the Java implementation and checked by AuditChainVectorsTest; another verifier should reproduce every value.",
+  "hash" : "eventHash = lowercase hex of SHA-256(previousEventHash as ASCII + '|' + the UTF-8 bytes of the event's canonical JSON). The first previousEventHash is genesisHash.",
+  "genesisHash" : "0000000000000000000000000000000000000000000000000000000000000000",
+  "differencesFromJcs" : {
+    "1" : "The event's own fields are written in record order, not sorted (applies to every vector).",
+    "2" : "Doubles are written the Java way (100.0, 1.0E21), not the JCS way (100, 1e+21).",
+    "3" : "Control characters use uppercase hex (\\u001F), JCS uses lowercase (\\u001f).",
+    "4" : "Characters above U+FFFF are written as an escaped surrogate pair, JCS writes the character."
+  },
+  "canonical" : [ {
+    "name" : "empty-maps-and-nulls",
+    "note" : "Fields left unset are written as null; empty maps as {}.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e1",
+      "message" : null,
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e1\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":null,\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "all-fields",
+    "note" : "Every field set; map keys given out of order come out sorted.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : "agent-1",
+      "correlationId" : "corr-1",
+      "details" : {
+        "a" : "x",
+        "b" : 1
+      },
+      "eventId" : "e2",
+      "message" : "hello",
+      "metadata" : {
+        "y" : "2",
+        "z" : "1"
+      },
+      "operation" : "llm.call",
+      "outcome" : "BLOCKED",
+      "resource" : "model-x",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "LLM_CALL",
+      "userId" : "u-1"
+    },
+    "canonical" : "{\"eventId\":\"e2\",\"type\":\"LLM_CALL\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":\"corr-1\",\"userId\":\"u-1\",\"agentId\":\"agent-1\",\"operation\":\"llm.call\",\"resource\":\"model-x\",\"outcome\":\"BLOCKED\",\"message\":\"hello\",\"details\":{\"a\":\"x\",\"b\":1},\"metadata\":{\"y\":\"2\",\"z\":\"1\"}}"
+  }, {
+    "name" : "timestamp-whole-second",
+    "note" : "No fractional part when the nanoseconds are zero.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e3",
+      "message" : "t",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e3\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"t\",\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "timestamp-millis",
+    "note" : "Three fractional digits, trailing zero kept.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e4",
+      "message" : "t",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00.120Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e4\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00.120Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"t\",\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "timestamp-micros",
+    "note" : "Six fractional digits.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e5",
+      "message" : "t",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00.123456Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e5\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00.123456Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"t\",\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "timestamp-nanos",
+    "note" : "Nine fractional digits.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e6",
+      "message" : "t",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00.123456789Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e6\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00.123456789Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"t\",\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "integers-and-booleans",
+    "note" : "Integers and longs below 2^53 are the same in JCS.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : {
+        "bool" : true,
+        "int" : 1,
+        "long" : 10000000000,
+        "negative" : -5
+      },
+      "eventId" : "e7",
+      "message" : "n",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e7\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"n\",\"details\":{\"bool\":true,\"int\":1,\"long\":10000000000,\"negative\":-5},\"metadata\":{}}"
+  }, {
+    "name" : "doubles",
+    "note" : "Doubles keep Java's formatting.",
+    "differencesFromJcs" : [ 2 ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : {
+        "big" : 1.0E21,
+        "half" : 0.5,
+        "hundred" : 100.0,
+        "negative_zero" : -0.0,
+        "one" : 1.0,
+        "small" : 1.0E-7
+      },
+      "eventId" : "e8",
+      "message" : "d",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e8\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"d\",\"details\":{\"big\":1.0E21,\"half\":0.5,\"hundred\":100.0,\"negative_zero\":-0.0,\"one\":1.0,\"small\":1.0E-7},\"metadata\":{}}"
+  }, {
+    "name" : "string-escapes",
+    "note" : "Short escapes for \\b \\t \\n \\f \\r, uppercase hex for other control characters.",
+    "differencesFromJcs" : [ 3 ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e9",
+      "message" : "q\" b\\ \b \t \n \f \r \u0001 \u001F",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e9\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"q\\\" b\\\\ \\b \\t \\n \\f \\r \\u0001 \\u001F\",\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "string-raw",
+    "note" : "Written as the characters themselves: / DEL (U+007F, invisible) U+2028 (invisible), accented and CJK text.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e10",
+      "message" : "s/ \u007f é 日本 \u2028",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e10\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"s/ \u007f é 日本 \u2028\",\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "string-non-bmp",
+    "note" : "A character above U+FFFF (U+1F600) is written as two escapes.",
+    "differencesFromJcs" : [ 4 ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : { },
+      "eventId" : "e11",
+      "message" : "😀",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e11\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"\\uD83D\\uDE00\",\"details\":{},\"metadata\":{}}"
+  }, {
+    "name" : "key-order-utf16",
+    "note" : "Map keys sort by UTF-16 code units: U+1F600 (D83D DE00) comes before U+FF5E, unlike a code-point sort.",
+    "differencesFromJcs" : [ 4 ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : {
+        "10" : 1,
+        "2" : 1,
+        "Z" : 1,
+        "a" : 1,
+        "z" : 1,
+        "é" : 1,
+        "😀" : 1,
+        "～" : 1
+      },
+      "eventId" : "e12",
+      "message" : "k",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e12\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"k\",\"details\":{\"10\":1,\"2\":1,\"Z\":1,\"a\":1,\"z\":1,\"é\":1,\"\\uD83D\\uDE00\":1,\"～\":1},\"metadata\":{}}"
+  }, {
+    "name" : "nested-maps-and-lists",
+    "note" : "Nested maps sort too, including inside lists; list order is kept.",
+    "differencesFromJcs" : [ ],
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : {
+        "a" : [ {
+          "k1" : 2,
+          "k2" : 1
+        } ],
+        "b" : {
+          "x" : [ 3, 2, 1 ],
+          "y" : 1
+        }
+      },
+      "eventId" : "e13",
+      "message" : "x",
+      "metadata" : { },
+      "operation" : "vector",
+      "outcome" : "SUCCESS",
+      "resource" : "r",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "ALLOWED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"e13\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"vector\",\"resource\":\"r\",\"outcome\":\"SUCCESS\",\"message\":\"x\",\"details\":{\"a\":[{\"k1\":2,\"k2\":1}],\"b\":{\"x\":[3,2,1],\"y\":1}},\"metadata\":{}}"
+  } ],
+  "chain" : [ {
+    "chainIndex" : 0,
+    "event" : {
+      "agentId" : "assistant",
+      "correlationId" : "corr-1",
+      "details" : {
+        "tokens" : 120
+      },
+      "eventId" : "evt-0001",
+      "message" : "model call",
+      "metadata" : {
+        "tenant" : "acme"
+      },
+      "operation" : "llm.call",
+      "outcome" : "SUCCESS",
+      "resource" : "gemini-2.5-flash",
+      "timestamp" : "2026-12-25T03:00:00Z",
+      "type" : "LLM_CALL",
+      "userId" : "u-1"
+    },
+    "canonical" : "{\"eventId\":\"evt-0001\",\"type\":\"LLM_CALL\",\"timestamp\":\"2026-12-25T03:00:00Z\",\"correlationId\":\"corr-1\",\"userId\":\"u-1\",\"agentId\":\"assistant\",\"operation\":\"llm.call\",\"resource\":\"gemini-2.5-flash\",\"outcome\":\"SUCCESS\",\"message\":\"model call\",\"details\":{\"tokens\":120},\"metadata\":{\"tenant\":\"acme\"}}",
+    "previousEventHash" : "0000000000000000000000000000000000000000000000000000000000000000",
+    "eventHash" : "49a1d265111ebc8f774f78f62052f9fa36831088c18f9c4e0064c61023d4f027"
+  }, {
+    "chainIndex" : 1,
+    "event" : {
+      "agentId" : null,
+      "correlationId" : null,
+      "details" : {
+        "caller" : "shared_bearer_token",
+        "operator" : "alice",
+        "reason" : "incident 42",
+        "scope" : "tenant:acme"
+      },
+      "eventId" : "evt-0002",
+      "message" : "incident 42",
+      "metadata" : { },
+      "operation" : "kill_switch.activate",
+      "outcome" : "SUCCESS",
+      "resource" : "tenant:acme",
+      "timestamp" : "2026-12-25T03:00:01.250Z",
+      "type" : "KILL_SWITCH_ACTIVATED",
+      "userId" : null
+    },
+    "canonical" : "{\"eventId\":\"evt-0002\",\"type\":\"KILL_SWITCH_ACTIVATED\",\"timestamp\":\"2026-12-25T03:00:01.250Z\",\"correlationId\":null,\"userId\":null,\"agentId\":null,\"operation\":\"kill_switch.activate\",\"resource\":\"tenant:acme\",\"outcome\":\"SUCCESS\",\"message\":\"incident 42\",\"details\":{\"caller\":\"shared_bearer_token\",\"operator\":\"alice\",\"reason\":\"incident 42\",\"scope\":\"tenant:acme\"},\"metadata\":{}}",
+    "previousEventHash" : "49a1d265111ebc8f774f78f62052f9fa36831088c18f9c4e0064c61023d4f027",
+    "eventHash" : "c1d312c8d7ddfdb160deb5422ae99b018211353aa67e28a22144d95f841b25cd"
+  }, {
+    "chainIndex" : 2,
+    "event" : {
+      "agentId" : null,
+      "correlationId" : "corr-2",
+      "details" : {
+        "args" : {
+          "query" : "café"
+        }
+      },
+      "eventId" : "evt-0003",
+      "message" : null,
+      "metadata" : { },
+      "operation" : "tool.call",
+      "outcome" : "SUCCESS",
+      "resource" : "search",
+      "timestamp" : "2026-12-25T03:00:02Z",
+      "type" : "ALLOWED",
+      "userId" : "u-2"
+    },
+    "canonical" : "{\"eventId\":\"evt-0003\",\"type\":\"ALLOWED\",\"timestamp\":\"2026-12-25T03:00:02Z\",\"correlationId\":\"corr-2\",\"userId\":\"u-2\",\"agentId\":null,\"operation\":\"tool.call\",\"resource\":\"search\",\"outcome\":\"SUCCESS\",\"message\":null,\"details\":{\"args\":{\"query\":\"café\"}},\"metadata\":{}}",
+    "previousEventHash" : "c1d312c8d7ddfdb160deb5422ae99b018211353aa67e28a22144d95f841b25cd",
+    "eventHash" : "5ce15f6b620c53f900a23e2ef403b556606eea99392a8b8ddc0fc0b0d29cbe42"
+  } ]
+}

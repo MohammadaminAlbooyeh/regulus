@@ -108,6 +108,21 @@ async def test_check_sends_the_api_shape_and_the_token():
     assert b'"phase":"model"' in seen["body"].replace(b" ", b"")
 
 
+async def test_check_sends_args_only_when_given():
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"decision": "allow", "texts": [], "redactions": {}})
+
+    async with RegulusClient("http://x", transport=httpx.MockTransport(handler)) as client:
+        await client.check("tool", {"tenant_id": "acme"}, target="payment", args={"amount": 50})
+        await client.check("tool", {"tenant_id": "acme"}, target="payment")
+
+    assert bodies[0]["args"] == {"amount": 50}
+    assert "args" not in bodies[1]
+
+
 @pytest.mark.parametrize("extra", [
     {},
     {"resource": "model-a", "message": "completed", "details": {"tokens": 7}},

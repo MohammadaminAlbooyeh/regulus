@@ -74,3 +74,28 @@ async def test_an_agent_run_end_to_end(client):
     assert "AB123456C" not in h.llm.everything_sent()
     assert "<NINO_1>" in h.llm.everything_sent()
     assert final_text(events).endswith("Noted <NINO_1>")
+
+
+async def test_pydantic_ai_agent_run_end_to_end(client):
+    pytest.importorskip("pydantic_ai")
+    from pydantic_ai import Agent
+    from pydantic_ai.models.test import TestModel
+
+    from regulus_adk import RegulusCapability
+
+    calls: list[str] = []
+    cap = RegulusCapability(client, dict(OK_STATE))
+    agent = Agent(
+        TestModel(call_tools=["lookup_account"], model_name="gemini-2.5-flash"),
+        name="assistant",
+        capabilities=[cap],
+    )
+
+    @agent.tool_plain
+    def lookup_account(account_id: str = "acct-1") -> dict[str, str]:
+        calls.append(account_id)
+        return {"account_id": account_id, "status": "active"}
+
+    result = await agent.run("Check account for AB123456C")
+    assert result.output is not None
+    assert calls == ["acct-1"]

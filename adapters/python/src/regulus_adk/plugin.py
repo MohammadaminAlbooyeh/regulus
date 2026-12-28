@@ -238,7 +238,7 @@ class RegulusPlugin(BasePlugin):
         if tool_context.tool_confirmation is not None:
             confirmation = "confirmed" if tool_context.tool_confirmation.confirmed else "declined"
         d = await self.client.check("tool", _from_callback(tool_context), target=tool.name,
-                                    confirmation=confirmation)
+                                    confirmation=confirmation, args=tool_args)
         if d.allowed:
             return None
         if d.needs_confirmation and confirmation is None and tool_context.function_call_id:

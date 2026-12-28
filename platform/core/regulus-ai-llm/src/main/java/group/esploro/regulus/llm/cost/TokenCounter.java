@@ -7,6 +7,7 @@ import com.knuddels.jtokkit.api.EncodingType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -103,7 +104,7 @@ public class TokenCounter {
             return "gpt-4";
         }
 
-        String lower = model.toLowerCase();
+        String lower = model.toLowerCase(Locale.ROOT);
 
         if (lower.contains("gpt-4")) return "gpt-4";
         if (lower.contains("gpt-3.5")) return "gpt-3.5-turbo";

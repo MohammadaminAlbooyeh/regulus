@@ -6,8 +6,12 @@ import group.esploro.regulus.policy.language.PolicyInput;
 import group.esploro.regulus.policy.language.PolicyParseException;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.Construct;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.error.YAMLException;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.ScalarNode;
+import org.yaml.snakeyaml.nodes.Tag;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +55,64 @@ final class PolicyFixtures {
     private static final Set<String> INPUT_KEYS = Set.of("tenant", "jurisdiction", "purpose", "target", "claims", "attributes");
     private static final Set<String> TARGET_KEYS = Set.of("kind", "id");
     private static final Set<String> EXPECT_KEYS = Set.of("effect", "rule", "code", "clause");
+
+    /**
+     * An unquoted scalar that SnakeYAML resolved to a boolean or a number. We keep the
+     * original text so an identifier typo such as {@code jurisdiction: NO} can be reported
+     * with the exact spelling and a quoting hint, instead of the resolved {@code false}.
+     */
+    private record YamlScalar(String text, boolean bool, boolean number, String canonical) {
+        boolean isBoolean() {
+            return bool;
+        }
+
+        boolean isNumber() {
+            return number;
+        }
+
+        @Override
+        public String toString() {
+            return text;
+        }
+    }
+
+    /**
+     * Keeps the original text of plain booleans and numbers (YAML 1.1 reads {@code NO} as
+     * {@code false} and {@code 010} as octal {@code 8}); quoted strings still arrive as
+     * plain {@link String} values and need no special handling.
+     */
+    private static final class FixtureConstructor extends SafeConstructor {
+        FixtureConstructor(LoaderOptions options) {
+            super(options);
+            // Keep SnakeYAML's own constructors so attribute numbers can be canonicalised
+            // exactly as the adapters spell them (String.valueOf / Double.toString).
+            Construct nativeInt = this.yamlConstructors.get(Tag.INT);
+            Construct nativeFloat = this.yamlConstructors.get(Tag.FLOAT);
+            Construct keepText = new Construct() {
+                @Override
+                public Object construct(Node node) {
+                    ScalarNode scalar = (ScalarNode) node;
+                    Tag tag = scalar.getTag();
+                    boolean bool = Tag.BOOL.equals(tag);
+                    boolean number = Tag.INT.equals(tag) || Tag.FLOAT.equals(tag);
+                    String canonical = null;
+                    if (number) {
+                        Object resolved = (Tag.FLOAT.equals(tag) ? nativeFloat : nativeInt).construct(node);
+                        canonical = String.valueOf(resolved);
+                    }
+                    return new YamlScalar(scalar.getValue(), bool, number, canonical);
+                }
+
+                @Override
+                public void construct2ndStep(Node node, Object object) {
+                    // scalars have no second step
+                }
+            };
+            this.yamlConstructors.put(Tag.BOOL, keepText);
+            this.yamlConstructors.put(Tag.INT, keepText);
+            this.yamlConstructors.put(Tag.FLOAT, keepText);
+        }
+    }
 
     private PolicyFixtures() {
     }
@@ -148,7 +210,7 @@ final class PolicyFixtures {
         options.setMaxAliasesForCollections(50);
         Object loaded;
         try {
-            loaded = new Yaml(new SafeConstructor(options)).load(yaml);
+            loaded = new Yaml(new FixtureConstructor(options)).load(yaml);
         } catch (YAMLException e) {
             throw new PolicyParseException("invalid YAML: " + e.getMessage(), e);
         }
@@ -201,9 +263,9 @@ final class PolicyFixtures {
         }
         Map<String, Object> tree = map(raw, where);
         rejectUnknown(tree, INPUT_KEYS, where);
-        input.tenant(text(tree, "tenant", where));
-        input.jurisdiction(text(tree, "jurisdiction", where));
-        input.purposeCode(text(tree, "purpose", where));
+        input.tenant(identifierText(tree, "tenant", where));
+        input.jurisdiction(identifierText(tree, "jurisdiction", where));
+        input.purposeCode(identifierText(tree, "purpose", where));
         target(tree.get("target"), input, where + ".target");
         claims(tree.get("claims"), input, where + ".claims");
         attributes(tree.get("attributes"), input, where + ".attributes");
@@ -216,7 +278,7 @@ final class PolicyFixtures {
         }
         Map<String, Object> target = map(raw, where);
         rejectUnknown(target, TARGET_KEYS, where);
-        input.target(text(target, "kind", where), text(target, "id", where));
+        input.target(identifierText(target, "kind", where), identifierText(target, "id", where));
     }
 
     private static Expectation expectation(Map<String, Object> expect, String where) {
@@ -245,10 +307,10 @@ final class PolicyFixtures {
             throw new PolicyParseException(where + ": claim name must not be blank");
         }
         if (value instanceof List<?> list) {
-            list.forEach(item -> input.claim(name, scalarText(item, where + "." + name)));
+            list.forEach(item -> input.claim(name, scalarText(item, where + "." + name, true)));
             return;
         }
-        input.claim(name, scalarText(value, where + "." + name));
+        input.claim(name, scalarText(value, where + "." + name, true));
     }
 
     private static void attributes(Object raw, PolicyInput.Builder input, String where) {
@@ -259,7 +321,7 @@ final class PolicyFixtures {
             if (name.isBlank()) {
                 throw new PolicyParseException(where + ": attribute name must not be blank");
             }
-            input.attribute(name, scalarText(value, where + "." + name));
+            input.attribute(name, scalarText(value, where + "." + name, false));
         });
     }
 
@@ -296,14 +358,78 @@ final class PolicyFixtures {
         return text;
     }
 
+    private static String identifierText(Map<String, Object> tree, String key, String where) {
+        Object value = tree.get(key);
+        if (value == null) {
+            return null;
+        }
+        String text = scalarText(value, where + "." + key, true);
+        if (text.isBlank()) {
+            throw new PolicyParseException(where + "." + key + ": must not be blank");
+        }
+        return text;
+    }
+
+    /**
+     * Metadata/text scalar: an unquoted YAML boolean or number is still accepted as its
+     * original text (e.g. {@code version: 2} becomes {@code "2"}), preserving existing
+     * behaviour for non-identifier fields.
+     */
     private static String scalarText(Object value, String where) {
         if (value instanceof String s) {
             return s;
         }
+        if (value instanceof YamlScalar ys) {
+            return ys.text();
+        }
         if (value instanceof Number || value instanceof Boolean) {
             return String.valueOf(value);
         }
-        throw new PolicyParseException(where + ": must be a string, number or boolean");
+        throw new PolicyParseException(where + ": must be a string, number or boolean (quote dates and versions)");
+    }
+
+    /**
+     * Condition scalar. Identifiers (tenant, jurisdiction, purpose, target, claim values)
+     * must be quoted strings: an unquoted YAML 1.1 boolean ({@code NO}, {@code yes}) or
+     * number ({@code 010}, {@code 1e6}) is rejected with a quoting hint. Attributes keep
+     * accepting {@code true}/{@code false} but reject other YAML 1.1 boolean spellings and
+     * numbers with a leading zero.
+     */
+    private static String scalarText(Object value, String where, boolean identifier) {
+        if (value instanceof String s) {
+            return s;
+        }
+        if (value instanceof YamlScalar ys) {
+            if (identifier) {
+                String kind = ys.isBoolean() ? "a boolean" : "a number";
+                throw new PolicyParseException(where + ": " + ys.text() + " was read as " + kind
+                        + "; quote it (\"" + ys.text() + "\")");
+            }
+            // attributes: only true/false are valid booleans; reject yes/no/on/off and the like
+            if (ys.isBoolean()) {
+                String raw = ys.text();
+                if (!"true".equalsIgnoreCase(raw) && !"false".equalsIgnoreCase(raw)) {
+                    throw new PolicyParseException(where + ": " + raw
+                            + " is a YAML boolean; use true or false, or quote the value");
+                }
+                return raw.toLowerCase(Locale.ROOT);
+            }
+            // attributes: reject numbers written with a leading zero (YAML 1.1 octal)
+            String raw = ys.text();
+            String unsigned = raw.startsWith("-") || raw.startsWith("+") ? raw.substring(1) : raw;
+            if (unsigned.length() > 1 && unsigned.charAt(0) == '0'
+                    && unsigned.charAt(1) >= '0' && unsigned.charAt(1) <= '9') {
+                throw new PolicyParseException(where + ": " + raw
+                        + " was read as a number with a leading zero; quote the value");
+            }
+            // Canonicalise the number the way the adapters spell it, so a policy value keeps
+            // matching after parsing (1.50 -> 1.5, 1e3 -> 1000.0, +5 -> 5, 1_000 -> 1000).
+            return ys.canonical();
+        }
+        if (value instanceof Number || value instanceof Boolean) {
+            return String.valueOf(value);
+        }
+        throw new PolicyParseException(where + ": must be a string, number or boolean (quote dates and versions)");
     }
 
     private static Map<String, Object> requiredMap(Map<String, Object> tree, String key, String where) {

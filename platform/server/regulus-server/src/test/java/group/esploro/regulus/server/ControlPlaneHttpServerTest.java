@@ -24,14 +24,18 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -257,25 +261,56 @@ class ControlPlaneHttpServerTest {
     void anActiveKillSwitchSurvivesARestartWithAFileStore(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("kill-switch.json");
         restartWith(file);
-        assertThat(json(send("GET", "/v1/kill-switch/desk", null, TOKEN))).containsEntry("active", false);
-        assertThat(json(send("POST", "/v1/kill-switch/desk/activate",
+        assertThat(json(send("GET", "/v1/kill-switch/app:desk", null, TOKEN))).containsEntry("active", false);
+        assertThat(json(send("POST", "/v1/kill-switch/app:desk/activate",
                 Map.of("operator", "alice", "reason", "incident"), TOKEN))).containsEntry("active", true);
 
         restartWith(file);
-        assertThat(json(send("GET", "/v1/kill-switch/desk", null, TOKEN))).containsEntry("active", true);
-        assertThat(json(send("POST", "/v1/kill-switch/desk/deactivate", Map.of("operator", "alice"), TOKEN)))
+        assertThat(json(send("GET", "/v1/kill-switch/app:desk", null, TOKEN))).containsEntry("active", true);
+        assertThat(json(send("POST", "/v1/kill-switch/app:desk/deactivate", Map.of("operator", "alice"), TOKEN)))
                 .containsEntry("active", true).containsEntry("pending_confirmation", true);
 
         restartWith(file);
-        assertThat(json(send("GET", "/v1/kill-switch/desk", null, TOKEN)))
+        assertThat(json(send("GET", "/v1/kill-switch/app:desk", null, TOKEN)))
                 .as("a pending request does not lift the switch").containsEntry("active", true);
-        assertThat(send("POST", "/v1/kill-switch/desk/confirm", Map.of("operator", "alice"), TOKEN).statusCode())
+        assertThat(send("POST", "/v1/kill-switch/app:desk/confirm", Map.of("operator", "alice"), TOKEN).statusCode())
                 .as("the requester is remembered across the restart").isEqualTo(409);
-        assertThat(json(send("POST", "/v1/kill-switch/desk/confirm", Map.of("operator", "bob"), TOKEN)))
+        assertThat(json(send("POST", "/v1/kill-switch/app:desk/confirm", Map.of("operator", "bob"), TOKEN)))
                 .containsEntry("active", false);
 
         restartWith(file);
-        assertThat(json(send("GET", "/v1/kill-switch/desk", null, TOKEN))).containsEntry("active", false);
+        assertThat(json(send("GET", "/v1/kill-switch/app:desk", null, TOKEN))).containsEntry("active", false);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Global", "global%20", "tenant-acme", "tenant:", "TENANT:acme", "app:%20",
+            "app:%20desk", "agent:helper%20", "region:eu", ":acme", "%20"})
+    void aKillSwitchScopeNoCallCanMatchIsRefusedAndNotRecorded(String scope) throws Exception {
+        String decoded = URLDecoder.decode(scope, StandardCharsets.UTF_8);
+        int recorded = audit.size();
+
+        for (String action : List.of("", "/activate", "/deactivate", "/confirm")) {
+            HttpResponse<String> r = action.isEmpty()
+                    ? send("GET", "/v1/kill-switch/" + scope, null, TOKEN)
+                    : send("POST", "/v1/kill-switch/" + scope + action,
+                            Map.of("operator", "alice", "reason", "incident"), TOKEN);
+
+            assertThat(r.statusCode()).as(action).isEqualTo(400);
+            assertThat(json(r)).containsEntry("error", "bad_request");
+            assertThat((String) json(r).get("message")).contains("'" + decoded + "'",
+                    "global", "app:<app_name>", "tenant:<tenant_id>", "agent:<agent_name>");
+            assertThat(audit).as("nothing is recorded for %s", action).hasSize(recorded);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"global", "app:bank", "tenant:acme", "agent:assistant", "agent%3Aassistant"})
+    void anAcceptedKillSwitchScopeBlocksTheNextCheck(String scope) throws Exception {
+        assertThat(send("POST", "/v1/kill-switch/" + scope + "/activate",
+                Map.of("operator", "alice", "reason", "incident"), TOKEN).statusCode()).isEqualTo(200);
+
+        assertThat(check(Map.of("phase", "run", "context", CONTEXT)))
+                .containsEntry("decision", "halt").containsEntry("code", "kill_switch_active");
     }
 
     /** Stops the running server and starts a new one over a fresh store opened from {@code file}. */

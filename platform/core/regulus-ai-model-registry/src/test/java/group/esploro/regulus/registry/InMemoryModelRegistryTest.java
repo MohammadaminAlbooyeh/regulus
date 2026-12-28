@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 
@@ -253,6 +254,22 @@ class InMemoryModelRegistryTest {
 
         assertThat(registry.getAuditHistory(id).getLast().details()).containsOnlyKeys("metrics")
                 .containsEntry("metrics", metrics);
+    }
+
+    @Test
+    void generatedIdIgnoresTurkishDefaultLocale() {
+        Locale previous = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            var entry = registry.register(ModelRegistryEntry.builder()
+                    .name("CREDIT RISK")
+                    .version("1.0.0")
+                    .type(ModelType.LLM)
+                    .build());
+            assertThat(entry.modelId()).startsWith("credit-risk-1-0-0-");
+        } finally {
+            Locale.setDefault(previous);
+        }
     }
 
     private ModelRegistryEntry register(String name, String version) {

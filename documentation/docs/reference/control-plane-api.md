@@ -123,7 +123,9 @@ an `AuditRef`.
 ### Kill switch: `/v1/kill-switch/{scope}` and sub-paths
 
 `scope` is `global`, `app:<app_name>`, `tenant:<tenant_id>` or
-`agent:<agent_name>` (URL-encode the colon if your client needs to).
+`agent:<agent_name>` (URL-encode the colon if your client needs to). Case and
+spaces matter: anything else, such as `Global` or `tenant-acme`, is a `400`
+`bad_request`, and nothing is stored or recorded.
 
 | Method + path | Purpose | Success body |
 |---|---|---|

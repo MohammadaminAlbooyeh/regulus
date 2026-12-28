@@ -111,6 +111,17 @@ async def test_an_allowed_tool_runs_and_is_audited_by_argument_name():
     assert tool_event["details"] == {"argument_names": ["amount"]}
 
 
+async def test_before_tool_callback_forwards_tool_args_without_auditing_values():
+    h = make_harness([call_tool("transfer_funds", {"amount": 50}), text("Sent.")])
+    await h.run("Send 50")
+
+    tool_check = next(c for c in h.plane.checks if c["phase"] == "tool")
+    assert tool_check["target"] == "transfer_funds"
+    assert tool_check["args"] == {"amount": 50}
+    tool_event = next(e for e in h.plane.events if e["operation"] == "tool.call")
+    assert tool_event["details"] == {"argument_names": ["amount"]}
+
+
 async def test_a_required_confirmation_asks_a_human_and_the_tool_waits():
     plane = FakeControlPlane(decide=lambda b: block("regulus-policy", "vulnerable_customer", "require_confirmation")
                              if b["phase"] == "tool" and not b.get("confirmation") else None)

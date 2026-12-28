@@ -190,6 +190,7 @@ nav:
       - BOM coordinates: reference/bom.md
       - CLI: reference/cli.md
       - Control-plane API: reference/control-plane-api.md
+      - Audit chain canonical form: reference/audit-chain.md
       - YAML configuration: reference/configuration.md
       - Gradle plugin tasks: reference/gradle-plugin.md
       - Migration from LangChain4j: reference/migration-langchain4j.md
