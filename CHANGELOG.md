@@ -7,6 +7,11 @@ API may change between minor versions.
 ## [Unreleased]
 
 ### Added
+
+- **Breaking:** A2A verification keys are bound to the tenants they may assert.
+  `HttpMessageSignatureSigner` now requires a `KeyBindingPolicy`, and `verify()` rejects a key with
+  no binding or a tenant (or, if restricted, identity adapter) outside it. `KeyBinding.anyTenant()`
+  is the explicit opt-in for all tenants (#134).
 - **RFC 9421 signing and verification for cross-org A2A calls.** `HttpMessageSignatureSigner`
   now implements `sign()` and `verify()` with Ed25519 keys from a `KeyProvider` (JCA
   `PrivateKey`/`PublicKey` handles via the new `Ed25519` helper in `regulus-ai-identity`). The

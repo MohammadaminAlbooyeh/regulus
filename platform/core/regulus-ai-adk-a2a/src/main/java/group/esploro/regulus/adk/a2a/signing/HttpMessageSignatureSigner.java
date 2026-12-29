@@ -56,6 +56,9 @@ import java.util.stream.Collectors;
  * drifting more than the window from the local clock. Seen nonces are held in a bounded
  * {@link ConcurrentHashMap} with an insertion-order expiry queue, so checks are O(1) amortised.
  *
+ * <p>After the signature is verified, the asserted tenant and identity adapter are checked against
+ * the {@link KeyBindingPolicy}: a key with no binding, or a caller outside it, is rejected.
+ *
  * <p>Key material is read through {@link KeyProvider}; the default JCA provider hands out
  * {@code SigningKey}/{@code VerificationKey} handles whose material is a
  * {@link java.security.PrivateKey}/{@link java.security.PublicKey} for Ed25519.
@@ -93,22 +96,26 @@ public final class HttpMessageSignatureSigner implements A2ARequestSigner {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final KeyProvider keyProvider;
+    private final KeyBindingPolicy keyBindings;
     private final Duration replayWindow;
     private final Clock clock;
     private final NonceCache seenNonces = new NonceCache();
 
-    public HttpMessageSignatureSigner(KeyProvider keyProvider, Duration replayWindow, Clock clock) {
+    public HttpMessageSignatureSigner(
+            KeyProvider keyProvider, KeyBindingPolicy keyBindings, Duration replayWindow, Clock clock) {
         this.keyProvider = Objects.requireNonNull(keyProvider, "keyProvider");
+        this.keyBindings = Objects.requireNonNull(keyBindings, "keyBindings");
         this.replayWindow = replayWindow == null ? Duration.ofMinutes(5) : replayWindow;
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public HttpMessageSignatureSigner(KeyProvider keyProvider, Duration replayWindow) {
-        this(keyProvider, replayWindow, Clock.systemUTC());
+    public HttpMessageSignatureSigner(
+            KeyProvider keyProvider, KeyBindingPolicy keyBindings, Duration replayWindow) {
+        this(keyProvider, keyBindings, replayWindow, Clock.systemUTC());
     }
 
-    public HttpMessageSignatureSigner(KeyProvider keyProvider) {
-        this(keyProvider, Duration.ofMinutes(5), Clock.systemUTC());
+    public HttpMessageSignatureSigner(KeyProvider keyProvider, KeyBindingPolicy keyBindings) {
+        this(keyProvider, keyBindings, Duration.ofMinutes(5), Clock.systemUTC());
     }
 
     public KeyProvider keyProvider() { return keyProvider; }
@@ -207,11 +214,25 @@ public final class HttpMessageSignatureSigner implements A2ARequestSigner {
                 || !identity.provenance().adapterId().equals(components.get("regulus-identity-adapter"))) {
             throw new SignatureException("Regulus-Identity disagrees with the signed tenant or adapter header");
         }
+        requireBinding(metadata.keyId(), identity);
         // One second past the window: the timestamp check truncates its lower bound to whole seconds.
         if (seenNonces.seen(metadata.nonce(), signedAt.plus(replayWindow).plusSeconds(1), now)) {
             throw new SignatureException("signature nonce was already used");
         }
         return new VerifiedCaller(identity, signedAt, metadata.keyId());
+    }
+
+    private void requireBinding(String keyId, Identity identity) throws SignatureException {
+        KeyBinding binding = keyBindings.bindingFor(keyId)
+                .orElseThrow(() -> new SignatureException("key '" + keyId + "' has no binding"));
+        if (!binding.allowsTenant(identity.claims().tenantId())) {
+            throw new SignatureException("key '" + keyId + "' may not assert tenant '"
+                    + identity.claims().tenantId() + "'");
+        }
+        if (!binding.allowsAdapter(identity.provenance().adapterId())) {
+            throw new SignatureException("key '" + keyId + "' may not claim identity adapter '"
+                    + identity.provenance().adapterId() + "'");
+        }
     }
 
     private Instant validatedTimestamp(long created, Instant now) throws SignatureException {

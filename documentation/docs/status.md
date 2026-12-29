@@ -35,7 +35,7 @@ of the site with that in mind. Open work is on the
 - **Signed cross-org A2A calls**: `HttpMessageSignatureSigner` signs and verifies RFC 9421 HTTP
   Message Signatures with Ed25519 keys from a `KeyProvider`, covering the method, target URI,
   body digest, tenant, correlation id, identity adapter and a caller `Identity` snapshot, with
-  nonce and timestamp replay protection.
+  nonce and timestamp replay protection. A `KeyBindingPolicy` limits the tenants each key may assert.
 - **ADK services**: the session, memory and artifact service wrappers check data residency at
   construction; `RegulusRetentionEventCompactor`; `RegulusComplianceBaseComputer`.
 - **GRC adapters**: ServiceNow IRM, OneTrust, MetricStream, webhook, Kafka, stdout. Unit tests

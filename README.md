@@ -277,7 +277,7 @@ These are the design goals. Where a piece is not built yet, it says so.
   Signatures over method, target URI, body digest, tenant id, correlation id, identity adapter and
   an encoded caller `Identity`, with Ed25519 keys from `KeyProvider` and nonce + timestamp replay
   protection. The inbound side verifies the signature and reconstructs the caller's `Identity`
-  before policy guards run.
+  before policy guards run. A key may only assert the tenants bound to it.
 - **Identity-backed dual control.** Kill-switch activation and
   approval gate on `Identity` roles (`regulus.killswitch.requester /
   .approver / .emergency`), with approver-distinctness enforced on

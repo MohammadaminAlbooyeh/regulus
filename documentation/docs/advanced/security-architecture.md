@@ -283,6 +283,33 @@ The same `KeyProvider` is consumed by audit integrity — a tenant
 configures key management once. Concrete providers (in-process JCA, GCP
 KMS, HashiCorp Vault) live in separate starters.
 
+### Key bindings
+
+A valid signature proves which key signed a request, not that the key
+holder may speak for the tenant named in it. `HttpMessageSignatureSigner`
+therefore takes a `KeyBindingPolicy`, separate from `KeyProvider`, that
+says what each key id may assert. `verify()` checks it after the signature
+is valid and throws `SignatureException` if:
+
+- the key has no binding,
+- the asserted tenant is not one of the key's tenants, or
+- the binding limits identity adapters and the asserted adapter is not one
+  of them.
+
+```java
+KeyBindingPolicy bindings = KeyBindingPolicy.of(Map.of(
+        "partner-key-2026", KeyBinding.tenants("acme-bank").onlyAdapters("partner-oidc"),
+        "group-gateway-key", KeyBinding.anyTenant()));
+
+A2ARequestSigner signer = new HttpMessageSignatureSigner(keyProvider, bindings);
+```
+
+`KeyBinding.anyTenant()` is the only way to let a key sign for every
+tenant; there is no wildcard tenant id. With it, tenant isolation rests
+entirely on the key holder. The binding covers the tenant and the adapter
+only: the principal, roles and purpose codes are still taken from the
+signer's assertion.
+
 ## Audit integrity
 
 Opt-in via `regulus.ai.observability.audit.integrity.enabled=true`. When

@@ -42,8 +42,67 @@ class HttpMessageSignatureSignerTest {
 
     private final KeyProvider keyProvider = testKeyProvider();
     private final MutableClock clock = new MutableClock(NOW);
-    private final HttpMessageSignatureSigner signer =
-            new HttpMessageSignatureSigner(keyProvider, REPLAY_WINDOW, clock);
+    private final HttpMessageSignatureSigner signer = signerBoundTo(KeyBinding.tenants("acme-bank"));
+
+    @Test
+    void acceptsAnyOfTheTenantsBoundToTheKey() throws Exception {
+        HttpMessageSignatureSigner bound = signerBoundTo(KeyBinding.tenants("acme-bank", "beta-bank"));
+
+        VerifiedCaller verified = bound.verify(bound.sign(envelope(BODY, Map.of()), caller("beta-bank", "partner-oidc")));
+
+        assertThat(verified.identity().claims().tenantId()).isEqualTo("beta-bank");
+    }
+
+    @Test
+    void rejectsAValidlySignedTenantOutsideTheKeysBinding() {
+        SignedEnvelope signed = signer.sign(envelope(BODY, Map.of()), caller("other-bank", "partner-oidc"));
+
+        assertThatThrownBy(() -> signer.verify(signed))
+                .isInstanceOf(SignatureException.class)
+                .hasMessageContaining("may not assert tenant 'other-bank'");
+    }
+
+    @Test
+    void rejectsAKeyWithNoBinding() {
+        HttpMessageSignatureSigner unbound = new HttpMessageSignatureSigner(
+                keyProvider, KeyBindingPolicy.of(Map.of()), REPLAY_WINDOW, clock);
+        SignedEnvelope signed = unbound.sign(envelope(BODY, Map.of()), caller("acme-bank", "partner-oidc"));
+
+        assertThatThrownBy(() -> unbound.verify(signed))
+                .isInstanceOf(SignatureException.class)
+                .hasMessageContaining("has no binding");
+    }
+
+    @Test
+    void anyTenantOptInAcceptsEveryTenant() throws Exception {
+        HttpMessageSignatureSigner open = signerBoundTo(KeyBinding.anyTenant());
+
+        VerifiedCaller verified = open.verify(open.sign(envelope(BODY, Map.of()), caller("other-bank", "partner-oidc")));
+
+        assertThat(verified.identity().claims().tenantId()).isEqualTo("other-bank");
+    }
+
+    @Test
+    void restrictsTheIdentityAdaptersAKeyMayClaim() throws Exception {
+        HttpMessageSignatureSigner bound =
+                signerBoundTo(KeyBinding.tenants("acme-bank").onlyAdapters("partner-oidc"));
+        bound.verify(bound.sign(envelope(BODY, Map.of()), caller("acme-bank", "partner-oidc")));
+        SignedEnvelope signed = bound.sign(envelope(BODY, Map.of()), caller("acme-bank", "internal-sso"));
+
+        assertThatThrownBy(() -> bound.verify(signed))
+                .isInstanceOf(SignatureException.class)
+                .hasMessageContaining("identity adapter 'internal-sso'");
+    }
+
+    @Test
+    void refusesABindingThatNamesNoTenant() {
+        assertThatThrownBy(() -> KeyBinding.tenants()).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private HttpMessageSignatureSigner signerBoundTo(KeyBinding binding) {
+        return new HttpMessageSignatureSigner(
+                keyProvider, KeyBindingPolicy.of(Map.of(KEY_ID, binding)), REPLAY_WINDOW, clock);
+    }
 
     @Test
     void roundTripReturnsTheCallersIdentityAndSignsAValidRequest() throws Exception {
@@ -160,7 +219,10 @@ class HttpMessageSignatureSignerTest {
         SignedEnvelope signed = signer.sign(envelope(BODY, Map.of()), caller("acme-bank", "partner-oidc"));
         KeyPair other = newKeyPair();
         HttpMessageSignatureSigner otherSigner = new HttpMessageSignatureSigner(
-                fixedKeyProvider(other, KEY_ID), REPLAY_WINDOW, clock);
+                fixedKeyProvider(other, KEY_ID),
+                KeyBindingPolicy.of(Map.of(KEY_ID, KeyBinding.tenants("acme-bank"))),
+                REPLAY_WINDOW,
+                clock);
         SignedEnvelope forged = new SignedEnvelope(
                 signed.envelope(), signed.signatureHeaders(), signed.keyId());
 
