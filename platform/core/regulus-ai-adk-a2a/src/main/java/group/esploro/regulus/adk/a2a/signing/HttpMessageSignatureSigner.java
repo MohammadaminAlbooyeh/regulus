@@ -207,7 +207,8 @@ public final class HttpMessageSignatureSigner implements A2ARequestSigner {
                 || !identity.provenance().adapterId().equals(components.get("regulus-identity-adapter"))) {
             throw new SignatureException("Regulus-Identity disagrees with the signed tenant or adapter header");
         }
-        if (seenNonces.seen(metadata.nonce(), signedAt.plus(replayWindow), now)) {
+        // One second past the window: the timestamp check truncates its lower bound to whole seconds.
+        if (seenNonces.seen(metadata.nonce(), signedAt.plus(replayWindow).plusSeconds(1), now)) {
             throw new SignatureException("signature nonce was already used");
         }
         return new VerifiedCaller(identity, signedAt, metadata.keyId());

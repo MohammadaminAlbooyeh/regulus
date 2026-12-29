@@ -129,6 +129,17 @@ class HttpMessageSignatureSignerTest {
     }
 
     @Test
+    void rejectsAReplayAtTheEdgeOfTheWindow() throws Exception {
+        SignedEnvelope signed = signer.sign(envelope(BODY, Map.of()), caller("acme-bank", "partner-oidc"));
+        signer.verify(signed);
+        clock.set(NOW.plus(REPLAY_WINDOW).plusMillis(500));
+
+        assertThatThrownBy(() -> signer.verify(signed))
+                .isInstanceOf(SignatureException.class)
+                .hasMessageContaining("nonce");
+    }
+
+    @Test
     void rejectsACreatedTimestampOlderThanTheReplayWindow() {
         SignedEnvelope signed = signer.sign(envelope(BODY, Map.of()), caller("acme-bank", "partner-oidc"));
         clock.set(NOW.plus(REPLAY_WINDOW).plusSeconds(1));
