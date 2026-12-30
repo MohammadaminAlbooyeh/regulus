@@ -140,6 +140,47 @@ Docker fallback if you have no local JDK 21.
 - Install Spring Boot Extension Pack
 - Install Gradle Extension
 
+### 5. Dependencies: checksums and the advisory scan
+
+Gradle checks every downloaded artefact (libraries, plugins and their POMs) against the
+SHA-256 checksums in `gradle/verification-metadata.xml`, so a tampered or swapped jar
+fails the build. When you add, remove or bump a dependency or a plugin, the build stops
+with "Dependency verification failed" until you refresh the file:
+
+```bash
+# Rewrites gradle/verification-metadata.xml with the checksums of everything the build
+# resolves. Run the same tasks CI runs, so nothing CI needs is left out.
+./gradlew --no-daemon --write-verification-metadata sha256 help build osvLockfile \
+  :platform:cli:regulus-cli:shadowJar :platform:server:regulus-server:shadowJar publishToMavenLocal
+```
+
+Then check the diff: it should only add or drop entries for the artefacts you changed.
+An entry you did not expect (a new group, or a changed checksum for a version that was
+already listed) needs a look before you commit it. Commit the refreshed file with the
+dependency change. Sources and javadoc jars that IDEs download are trusted without a
+checksum, so importing the project into an IDE does not need a refresh.
+
+The `dependency-scan` CI job writes each shipped module's resolved runtime classpath to
+`build/osv/<module>/gradle.lockfile` (`./gradlew osvLockfile`) and scans it with
+[OSV-Scanner](https://google.github.io/osv-scanner/). A high or critical finding fails
+the job; the findings table is in the job summary and in the `osv-scan-report` artefact.
+To rerun the scan locally with Docker:
+
+```bash
+./gradlew --no-daemon osvLockfile
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src \
+  --entrypoint osv-scanner ghcr.io/google/osv-scanner-action:v2.8.1 \
+  --config=config/osv-scanner.toml --format=json --output-file=build/osv/results.json \
+  --recursive --no-ignore build/osv
+python3 scripts/osv_gate.py --config config/osv-scanner.toml --results build/osv/results.json
+```
+
+Fix a finding by upgrading the dependency. If it cannot be fixed yet, or the affected
+code is never reached from Regulus, add an `[[IgnoredVulns]]` entry to
+`config/osv-scanner.toml` with the advisory ID, a `reason` and an `effectiveUntil` date at
+most about 90 days out. That file is the only place a finding may be suppressed, and an
+entry without a reason or past its date fails the job.
+
 ## How to Contribute
 
 ### Reporting Bugs

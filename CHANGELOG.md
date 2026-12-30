@@ -7,6 +7,8 @@ API may change between minor versions.
 ## [Unreleased]
 
 ### Added
+- CI: a `dependency-scan` job scans the resolved runtime classpath of every shipped module with OSV-Scanner (`./gradlew osvLockfile` writes it to `build/osv/`), fails on a high or critical finding, and uploads the findings as the `osv-scan-report` artefact. Suppressions live only in `config/osv-scanner.toml`, each with a reason and an `effectiveUntil` date (#63).
+- Gradle dependency verification: `gradle/verification-metadata.xml` holds SHA-256 checksums for every artefact the build resolves, so a tampered or swapped jar fails the build. `CONTRIBUTING.md` explains how to refresh it after a dependency bump (#63).
 - Docs: registering an autoxgb model in regulus and choosing its risk tier (#220).
 - Go ADK adapter (`adapters/go`): `regulusadk.NewPlugin` enforces the Regulus controls through ADK Go lifecycle callbacks against `regulus-server`, with fail-closed checks, session-state mapping, an offline example agent, a `go-adapter` CI job and audit-chain verification (#92)
 - One shared catalogue for built-in PII patterns (`PiiCatalogue` in `regulus-ai-privacy`), used by the ADK privacy plugin, `PiiPatternFilter` and the LangChain4j guardrails: HMRC NIM39110 NINO rules, consistent sort-code separators, case-insensitive NINO/postcode, IBAN MOD 97-10, NHS modulus-11 and Luhn card checks now agree across components (#47).

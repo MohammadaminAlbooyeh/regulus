@@ -61,6 +61,48 @@ subprojects {
         }
     }
 
+    // Every shipped platform module (libraries, starters, the Gradle plugin, the CLI and the
+    // control-plane server; not the BOM or the benchmarks) writes its resolved runtime classpath
+    // as a Gradle-format lockfile under build/osv/, which the dependency-scan CI job hands to
+    // OSV-Scanner. It is only written on request and never committed or published.
+    if (isPlatform && name.startsWith("regulus-") && !isBom) {
+        val runtimeGraph = configurations.named("runtimeClasspath")
+            .flatMap { it.incoming.resolutionResult.rootComponent }
+        val lockfile = rootProject.layout.buildDirectory.file("osv/${project.name}/gradle.lockfile")
+        tasks.register("osvLockfile") {
+            group = "verification"
+            description = "Writes the resolved runtime classpath to build/osv/<module>/gradle.lockfile for OSV-Scanner."
+            outputs.file(lockfile)
+            outputs.upToDateWhen { false }
+            doLast {
+                val coordinates = sortedSetOf<String>()
+                val seen = mutableSetOf<org.gradle.api.artifacts.component.ComponentIdentifier>()
+                val queue = ArrayDeque(listOf(runtimeGraph.get()))
+                while (queue.isNotEmpty()) {
+                    val component = queue.removeFirst()
+                    if (!seen.add(component.id)) continue
+                    val id = component.id
+                    if (id is org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                        coordinates.add("${id.group}:${id.module}:${id.version}=runtimeClasspath")
+                    }
+                    component.dependencies
+                        .filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>()
+                        .forEach { queue.addLast(it.selected) }
+                }
+                val file = lockfile.get().asFile
+                file.parentFile.mkdirs()
+                file.writeText(
+                    buildString {
+                        appendLine("# Resolved runtimeClasspath, written by the osvLockfile task for OSV-Scanner.")
+                        appendLine("# Not used for dependency locking; regenerated on every run.")
+                        coordinates.forEach { appendLine(it) }
+                        appendLine("empty=")
+                    }
+                )
+            }
+        }
+    }
+
     // Publish every platform/* module (incl. BOM) to Maven Central, EXCEPT:
     //   - the Gradle plugin module (uses plugin-publish for the Gradle Plugin Portal)
     //   - the CLI module (distributed as a fat jar via GitHub Releases; not a library)

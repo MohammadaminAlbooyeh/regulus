@@ -66,7 +66,11 @@ jobs:
             --profiles=uk-gdpr --frameworks=iso-42001
           grep -q "group.esploro:regulus-ai-bom:$EXPECTED" demo-agent/build.gradle.kts
           # Reuse the checked-in wrapper so this step does not depend on a system Gradle.
-          cp -r gradle gradlew demo-agent/
+          # Copy only the wrapper: the root verification-metadata.xml covers this build,
+          # not the generated project (it resolves the local SNAPSHOT jars).
+          mkdir -p demo-agent/gradle
+          cp -r gradle/wrapper demo-agent/gradle/
+          cp gradlew demo-agent/
           (cd demo-agent && ./gradlew --no-daemon compileJava)
 
   python-adapter:
@@ -259,6 +263,74 @@ jobs:
       - name: Server log
         if: always()
         run: cat build/regulus-go-server.log || true
+
+  dependency-scan:
+    # Known advisories in the runtime classpath of every shipped module, from the OSV
+    # database (no API key needed). Fails on a high or critical finding that is not in
+    # the reviewed suppression file, config/osv-scanner.toml. The lockfiles stay on the
+    # runner; only the findings report is uploaded.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Suppression file and gate tests
+        run: python3 -m unittest discover -s scripts -p 'test_osv_gate.py' -v
+
+      - name: Write the resolved runtime classpaths
+        run: |
+          ./gradlew --no-daemon osvLockfile
+          count=$(find build/osv -name gradle.lockfile | wc -l)
+          echo "lockfiles written: $count"
+          test "$count" -gt 0
+
+      - name: Scan with OSV-Scanner
+        # The image google/osv-scanner-action v2.8.1 runs, pinned by digest. Run directly so
+        # the exit code is visible: 0 no findings, 1 findings (the gate below rates them),
+        # anything else a failed scan (for example osv.dev unreachable), which must not pass.
+        run: |
+          set +e
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src \
+            --entrypoint osv-scanner \
+            ghcr.io/google/osv-scanner-action@sha256:126ac5c936e5bb0180f012faec3e6916e57fcf505dc333c6b5024fa9f7c19de9 \
+            --config=config/osv-scanner.toml --format=json --output-file=build/osv/results.json \
+            --recursive --no-ignore build/osv
+          code=$?
+          set -e
+          echo "OSV-Scanner exit code: $code"
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+            echo "::error::OSV-Scanner did not complete (exit code $code); not treating this as a clean scan."
+            exit 1
+          fi
+
+      - name: Fail on high or critical findings
+        run: python3 scripts/osv_gate.py --config config/osv-scanner.toml --results build/osv/results.json --summary build/osv/summary.md
+
+      - name: Upload the scan report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv-scan-report
+          path: |
+            build/osv/results.json
+            build/osv/summary.md
+          if-no-files-found: warn
+          retention-days: 30
 
   docs:
     runs-on: ubuntu-latest
