@@ -1,0 +1,21 @@
+{
+  "proof_id": "REGULOG-fixture-escapes",
+  "regulog_version": "0.3.0",
+  "evaluated_at": "2026-12-29T12:00:00.000000+00:00",
+  "inputs": {
+    "quote": "say \"hi\"",
+    "backslash": "C:\\path\\to",
+    "slash": "a/b</script>",
+    "controls": "\n\r\t\b\f",
+    "nul_and_unit_sep": "\u0000\u0001\u001f",
+    "key\nwith\tescapes\"": "value\\"
+  },
+  "verdict": {
+    "message": "line1\nline2",
+    "tab\tkey": "\u0007"
+  },
+  "rule_pack_digests": {
+    "pack": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "record_sha256": "8f9cb56a949b340ae14a402359af541653265a5460755ce059ae5287de8012e1"
+}

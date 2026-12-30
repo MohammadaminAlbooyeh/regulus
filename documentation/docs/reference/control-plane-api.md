@@ -14,6 +14,15 @@ The machine-readable contract is the OpenAPI 3.1 document at
 by the running server at `GET /v1/openapi.yaml`. This page is a human-readable
 summary of that document; the OpenAPI file is authoritative.
 
+## Contents
+
+- [Base URL and authentication](#base-url-and-authentication)
+- [Fail-closed rule for adapters](#fail-closed-rule-for-adapters)
+- [Endpoints](#endpoints)
+- [`CallContext`](#callcontext)
+- [Calling from a service that is not an ADK agent](#calling-from-a-service-that-is-not-an-adk-agent)
+- [Error codes](#error-codes)
+
 ## Base URL and authentication
 
 Default base URL: `http://127.0.0.1:8787`.
@@ -183,6 +192,62 @@ do. Every field is optional. `identity_expires_at` is an ISO 8601 date-time and
 | `region` | Session state `regulus.region` |
 | `identity_expires_at` | Session state `regulus.identity.expires_at` (date-time). Send `1970-01-01T00:00:00Z` if it cannot be parsed, so the call fails closed. |
 | `attributes` | Session state under `regulus.attr.`, without the prefix |
+
+## Calling from a service that is not an ADK agent
+
+A service that stores or exports records (for example
+[voicegate](https://github.com/esploro-group/voicegate/issues/28), the org's call-recording
+system) has no ADK session, invocation or agent name. It can still call `POST /v1/check` with
+`phase: "tool"` and a `<system>.<action>` `target`. The controls that run for a `tool` check are
+the kill switch, identity expiry and policy — the same ones an ADK `beforeToolCallback` runs.
+
+### Required `CallContext` fields by phase
+
+`phase` and `context` are required by the API (`context` may be `{}`), and all `CallContext`
+fields are optional. Missing fields fail **closed** wherever a control depends on them:
+
+| Phase | Controls | What a missing field does |
+|---|---|---|
+| `run` | Kill switch | `global` is always checked. `app:<app_name>`, `tenant:<tenant_id>` and `agent:<agent_name>` are checked only when the field is present, so leaving one out means switches in that scope never match this call. |
+| `agent` | Kill switch, data residency | With a non-empty residency allowlist, a missing `region` falls back to the server's `--deployment-region`. If neither is set, the call is blocked with `code: residency_region_unknown` and `clause: "GDPR Arts. 44-49"`. |
+| `model` | Kill switch, identity expiry, policy, model risk, PII redaction of `texts` | A missing `identity_expires_at` is allowed (no bound identity); an expiry in the past blocks with `code: regulus.identity.token_expired` and `clause: "regulus.security.identity_expiry"`. A missing `purpose_code` blocks with `code: missing_purpose` when the profile binds `purpose-binding` and no custom rule matched first. `target` should be the model id. |
+| `tool` | Kill switch, identity expiry, policy (with confirmation) | Same identity-expiry and `purpose_code` behaviour as `model`; `target` is the action name (see below). `args` are optional and exposed to policy rules as `when.args.<name>`. `texts` are not redacted in this phase. |
+| `model_output` | PII redaction of `texts` | No `CallContext` field is required for redaction; send the same context anyway so the `PRIVACY_REDACTION` audit event stays readable. |
+
+If `identity_expires_at` cannot be parsed from your token, send `1970-01-01T00:00:00Z` so the
+call fails closed. A custom `--policy` file is evaluated **before** the profiles' built-in rules
+and the first match decides, so a custom rule can be more specific than `missing_purpose` about
+when a purpose code is required.
+
+### Filling the ADK-shaped fields for a service
+
+The fields still appear on the audit chain, so choose stable, meaningful values rather than
+leaving them blank:
+
+| Field | What to send for a service | Audit field |
+|---|---|---|
+| `app_name` | The service name, e.g. `"voicegate"`. Also drives the `app:<app_name>` kill-switch scope. | `metadata.app` |
+| `agent_name` | A stable worker/role label, e.g. `"voicegate-service"` or `"voicegate-worker"`. Also drives `agent:<agent_name>`. | `agent_id` |
+| `session_id` | The request or job id, e.g. `"job-8132"` or `"voicegate-req-1"`. | `metadata.session_id` |
+| `invocation_id` | A unique id for this individual check (UUID or `<job>:<attempt>`). Reuse it when re-checking the same action after `require_confirmation`, so both audit events correlate. | `correlation_id` |
+| `user_id`, `tenant_id`, `purpose_code`, `subject_id`, `region` | What the service knows about the caller and the record. `tenant_id` also drives `tenant:<tenant_id>`; `purpose_code` and `region` are read by policy and residency controls. | `user_id`, `metadata.tenant_id`, `metadata.purpose_code`, `metadata.subject_id`, `metadata.region` |
+| `attributes` | Request attributes as string key/value pairs, e.g. `{"reviewer": "true"}`. Keys starting with `regulus.` are read as identity claims by the policy evaluator. | Not copied verbatim into audit metadata |
+
+### Naming `target` for non-tool actions
+
+Use `<system>.<action>`, for example `voicegate.delete_job`, `voicegate.read_transcript` or
+`voicegate.export_bundle`. This string is matched by `when.target: {kind: tool, id: ...}` in
+policy rules and recorded as the audit event's `resource`. Keep it stable and lowercase; do not
+put record ids or user data in `target`.
+
+Every non-allow decision appends one audit event and carries the deciding rule's `code` and
+`clause`. An `allow` decision has no `code` or `clause` and appends an audit event only when the
+server is started with `--audit-allows`; pass it if you want a complete chain of checks.
+`/v1/check` records the decision, context metadata and policy digest — never tool arguments or
+transcript text. As always, treat any non-`200` response or malformed body as a block.
+
+For a complete runnable policy, fixtures and client script using these conventions, see
+[examples/non-adk-service](https://github.com/esploro-group/regulus/tree/main/examples/non-adk-service).
 
 ## Error codes
 

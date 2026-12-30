@@ -133,6 +133,22 @@ class AuditVerifyCommandTest {
     }
 
     @Test
+    void nullLineIsReportedAsAParseError(@TempDir Path tmp) throws Exception {
+        Path file = writeChain(tmp, List.of(new HashChainAuditChain().append(event("a"))));
+        Files.writeString(file, Files.readString(file) + "null\n");
+        StringWriter capturedErr = new StringWriter();
+
+        int code = new CommandLine(new AuditVerifyCommand())
+                .setErr(new PrintWriter(capturedErr, true))
+                .execute(file.toString());
+
+        assertThat(code).isEqualTo(2);
+        assertThat(capturedErr.toString())
+                .contains("failed to parse line 2")
+                .doesNotContain("I/O error");
+    }
+
+    @Test
     void missingFileReturnsTwo(@TempDir Path tmp) {
         int code = new CommandLine(new AuditVerifyCommand())
                 .execute(tmp.resolve("nope.jsonl").toString());

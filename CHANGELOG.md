@@ -23,6 +23,9 @@ API may change between minor versions.
   `Content-Digest`, rejects timestamps outside the replay window and nonces seen within it, and
   returns the caller's `Identity` for `IdentityHolder`. Tested with an RFC 9421 Appendix B.2.6
   Ed25519 test vector and round-trip/tamper/replay cases (#22).
+- CI: a `dependency-scan` job scans the resolved runtime classpath of every shipped module with OSV-Scanner (`./gradlew osvLockfile` writes it to `build/osv/`), fails on a high or critical finding, and uploads the findings as the `osv-scan-report` artefact. Suppressions live only in `config/osv-scanner.toml`, each with a reason and an `effectiveUntil` date (#63).
+- Gradle dependency verification: `gradle/verification-metadata.xml` holds SHA-256 checksums for every artefact the build resolves, so a tampered or swapped jar fails the build. `CONTRIBUTING.md` explains how to refresh it after a dependency bump (#63).
+- Docs: registering an autoxgb model in regulus and choosing its risk tier (#220).
 - Go ADK adapter (`adapters/go`): `regulusadk.NewPlugin` enforces the Regulus controls through ADK Go lifecycle callbacks against `regulus-server`, with fail-closed checks, session-state mapping, an offline example agent, a `go-adapter` CI job and audit-chain verification (#92)
 - One shared catalogue for built-in PII patterns (`PiiCatalogue` in `regulus-ai-privacy`), used by the ADK privacy plugin, `PiiPatternFilter` and the LangChain4j guardrails: HMRC NIM39110 NINO rules, consistent sort-code separators, case-insensitive NINO/postcode, IBAN MOD 97-10, NHS modulus-11 and Luhn card checks now agree across components (#47).
 - Python adapter: `regulus_adk.pydantic_ai.RegulusCapability`, a Pydantic AI capability that sends each run, model request, model response and tool call to regulus-server for PII redaction, policy, the kill switch and the audit chain, mapping `require_confirmation` onto Pydantic AI's deferred tool approval and failing closed (optional `pydantic-ai` extra) (#340)
@@ -46,6 +49,7 @@ API may change between minor versions.
 - **API keys are stored as hashes, scoped and attributable.** `regulus.ai.security.api-key.keys` takes entries with an `id`, the key's `sha256` digest, `scopes` and an optional `expires-at`; the presented key is hashed and compared in constant time, expired keys are rejected, and a key without the scope a path needs (`scope-rules`, defaults `mcp:invoke`, `a2a:invoke`, `admin`) gets 403. The key id, never the key, is set in the MDC (`authSubject`, `apiKeyId`), and `AuditLogger` fills it into audit events that name no user (`userId`, `metadata.apiKeyId`). An `ApiKeyResolver` bean can replace the default store. The rate limiter buckets API-key callers by key id. **Deprecated:** the plaintext `valid-keys` list still works (ids `legacy-<n>`, `admin` scope) and logs a warning at start-up; move each key to a `keys` entry with its SHA-256 digest (#67).
 - Model registry: `RegllmEvalReader` reads a `regllm eval --json` report into per-task and `overall` `ValidationCheck`s, with optional decimal thresholds and the raw report kept under `results.get("regllm")`; it never sets the overall validation status (#255).
 - Evidence import: `RegulogProofImporter` reads regulog proof records into `GrcEvidenceEnvelope` records (#216).
+- Evidence import: `RegulogProofImporter` reads mpl `mpl.interaction` records into evidence and, given a sealed audit chain export, links each verified record to the `TOOL_EXECUTION` event carrying its `record_sha256`. A record whose hash does not verify, an unverified chain, a missing link and an ambiguous link each become a finding on the envelope instead of an error or a dropped record (#412).
 - Evidence import: `ClosegateEcsImporter` reads closegate's audit export (ECS JSON Lines) into `GrcEvidenceEnvelope` records (#214).
 - **Breaking for plugin users:** the Python adapter's `google-adk` dependency is now the optional `adk` extra
   (`pip install 'regulus-adk[adk]'`); installing without it gives `RegulusClient` alone
@@ -219,6 +223,8 @@ API may change between minor versions.
   deprecation about implicit test-framework loading (#13).
 
 ### Fixed
+- `regulus audit verify` reports a chain file line that is just `null` as `failed to parse line N: not a sealed audit event`, instead of as an I/O error (#401).
+- Python adapter: the quickstart example's install line names the `[adk]` extra that the example needs (#398).
 - `regulus doctor` reports a project file that is not valid UTF-8 as a failed check and exits 1, instead of printing a stack trace (#403).
 
 - `regulus-server` answers `400 bad_request` for a kill-switch scope other than `global`, `app:<name>`, `tenant:<name>` or `agent:<name>`, instead of storing and auditing a switch such as `Global` or `tenant-acme` that never stops a call (#394).

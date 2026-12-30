@@ -81,7 +81,9 @@ jobs:
 
       - name: Build and test against ADK ${{ matrix.adk }}
         # The persistence tests need Docker Hub images and test nothing ADK-specific.
-        run: ./gradlew --no-daemon build -x :platform:core:regulus-ai-persistence:test -PadkVersion=${{ matrix.adk }}
+        # gradle/verification-metadata.xml only lists the pinned ADK version's checksums, so
+        # this job reports the newer artefacts it resolves instead of failing on them.
+        run: ./gradlew --no-daemon --dependency-verification lenient build -x :platform:core:regulus-ai-persistence:test -PadkVersion=${{ matrix.adk }}
 
       - name: File an issue on regression
         if: failure() && github.event_name == 'schedule'

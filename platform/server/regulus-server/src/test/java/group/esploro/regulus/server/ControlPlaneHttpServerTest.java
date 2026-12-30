@@ -434,6 +434,91 @@ class ControlPlaneHttpServerTest {
     }
 
     @Test
+    void aNonAdkServicePolicyChecksThreeVoicegateActions(@TempDir Path tempDir) throws Exception {
+        Path policy = examplePolicyFile();
+        RegulusServer.Serve serve = new RegulusServer.Serve();
+        Path auditFile = tempDir.resolve("audit.jsonl");
+        new CommandLine(serve).parseArgs("--profiles", "uk-gdpr,fca-sysc",
+                "--policy", policy.toString(), "--audit-allows", "--audit-file", auditFile.toString());
+        ComplianceProfile profile = ComplianceProfiles.compose(serve.profiles);
+        RegulusServer.Serve.LoadedPolicies policies = RegulusServer.Serve.loadPolicies(serve.policyPaths);
+        RegulusPlugins plugins = serve.buildPlugins(profile,
+                RegulusDataResidencyPlugin.fromPolicy(profile.residency()), List.of(), null, policies);
+        server.close();
+        server = ControlPlaneHttpServer.of(plugins, 0, TOKEN);
+        server.start();
+        audit.clear();
+
+        Map<String, Object> service = new java.util.HashMap<>(Map.of(
+                "app_name", "voicegate", "agent_name", "voicegate-service",
+                "tenant_id", "acme-uk", "user_id", "desk-operator",
+                "session_id", "voicegate-req-1", "invocation_id", "voicegate-inv-1",
+                "purpose_code", "COMPLAINT_INVESTIGATION", "region", "europe-west2"));
+
+        Map<String, Object> deleteJob = check(Map.of("phase", "tool", "context", service,
+                "target", "voicegate.delete_job"));
+        assertThat(deleteJob).containsEntry("decision", "require_confirmation")
+                .containsEntry("code", "voicegate_delete_job_confirmation")
+                .containsEntry("clause", "voicegate.retention.control.3");
+
+        Map<String, Object> readTranscript = check(Map.of("phase", "tool", "context", service,
+                "target", "voicegate.read_transcript"));
+        assertThat(readTranscript).containsEntry("decision", "allow")
+                .doesNotContainKey("code")
+                .doesNotContainKey("clause");
+
+        Map<String, Object> exportBundle = check(Map.of("phase", "tool", "context", service,
+                "target", "voicegate.export_bundle",
+                "attributes", Map.of("reviewer", "true")));
+        assertThat(exportBundle).containsEntry("decision", "block")
+                .containsEntry("code", "reviewer_required")
+                .containsEntry("clause", "FCA SYSC 3.2.6R");
+
+        ObjectMapper mapper = JsonMapper.builder()
+                .addModule(new JavaTimeModule())
+                .addModule(new Jdk8Module())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .build();
+        List<SealedAuditEvent> chain = new ArrayList<>();
+        for (String line : Files.readAllLines(auditFile)) {
+            if (!line.isBlank()) chain.add(mapper.readValue(line, SealedAuditEvent.class));
+        }
+        assertThat(chain).hasSize(3);
+        assertThat(new HashChainAuditChain().firstFailure(chain)).isEmpty();
+        List<String> hashes = chain.stream().map(SealedAuditEvent::eventHash).toList();
+        for (Map<String, Object> result : List.of(deleteJob, readTranscript, exportBundle)) {
+            assertThat(((Map<?, ?>) result.get("audit")).get("event_hash"))
+                    .asString().isIn(hashes);
+        }
+        assertThat(chain.get(0).event().details()).containsEntry("phase", "tool")
+                .containsEntry("code", "voicegate_delete_job_confirmation")
+                .containsEntry("clause", "voicegate.retention.control.3");
+        assertThat(chain.get(0).event().resource()).isEqualTo("voicegate.delete_job");
+        assertThat(chain.get(1).event().details()).containsEntry("decision", "allow")
+                .doesNotContainKey("code");
+        assertThat(chain.get(2).event().resource()).isEqualTo("voicegate.export_bundle");
+        assertThat(chain.get(2).event().details()).containsEntry("code", "reviewer_required");
+        assertThat(chain).allSatisfy(e -> {
+            assertThat(e.event().details()).doesNotContainKey("reviewer");
+            assertThat(e.event().metadata()).containsEntry("app", "voicegate")
+                    .containsEntry("tenant_id", "acme-uk");
+            assertThat(e.event().correlationId()).isEqualTo("voicegate-inv-1");
+            assertThat(e.event().agentId()).isEqualTo("voicegate-service");
+        });
+    }
+
+    /** Finds the checked-in example policy from the Gradle module working directory. */
+    private static Path examplePolicyFile() {
+        Path dir = Path.of("").toAbsolutePath();
+        while (dir != null) {
+            Path candidate = dir.resolve("examples/non-adk-service/voicegate-policy.yaml");
+            if (Files.isRegularFile(candidate)) return candidate;
+            dir = dir.getParent();
+        }
+        throw new IllegalStateException("examples/non-adk-service/voicegate-policy.yaml not found");
+    }
+
+    @Test
     void aToolCallPassesArgsToNumericPolicyConditions() throws Exception {
         ComplianceProfile profile = ComplianceProfiles.compose(List.of("uk-gdpr", "fca-sysc"));
         PolicySet policySet = PolicySets.parse("""

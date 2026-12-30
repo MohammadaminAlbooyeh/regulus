@@ -1,0 +1,284 @@
+# Reviewed suppressions for the dependency-scan CI job (OSV-Scanner).
+#
+# This is the only place a known advisory may be suppressed. Each entry needs:
+#   id              the advisory ID exactly as OSV-Scanner reports it (GHSA-..., CVE-...)
+#   effectiveUntil  a date, at most about 90 days out; the entry stops applying after it
+#                   and scripts/osv_gate.py fails the job until it is reviewed again
+#   reason          why the finding cannot be fixed yet or does not apply to Regulus,
+#                   and whether the affected code is reachable from Regulus
+#
+# Example:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# effectiveUntil = 2027-03-31
+# reason = "Only the X parser is affected; Regulus never calls it. Upgrade tracked in #NNN."
+
+# Baseline at the introduction of the scan (#63), 2026-12-30: every high or critical
+# finding in the runtime classpath of the shipped modules. Each one is fixed by an upgrade
+# listed in the #63 pull request; remove the entry with the upgrade.
+
+[[IgnoredVulns]]
+id = "GHSA-7hhh-6rmp-j9qf"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-core 2.17.1, tools.jackson.core:jackson-core 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-core fixed in 2.18.11, 2.21.7, 2.22.3; tools.jackson.core:jackson-core fixed in 3.1.7, 3.2.3). Reachability: reachable; Regulus parses JSON from requests, policy files and imported audit exports with Jackson 2."
+
+[[IgnoredVulns]]
+id = "GHSA-p6pp-m3f8-5c89"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-core 2.17.1, tools.jackson.core:jackson-core 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-core fixed in 2.18.11, 2.21.7, 2.22.3; tools.jackson.core:jackson-core fixed in 3.1.7, 3.2.2). Reachability: reachable; Regulus parses JSON from requests, policy files and imported audit exports with Jackson 2."
+
+[[IgnoredVulns]]
+id = "GHSA-r7wm-3cxj-wff9"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-core 2.17.1, tools.jackson.core:jackson-core 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-core fixed in 2.18.8, 2.21.4; tools.jackson.core:jackson-core fixed in 3.1.4). Reachability: reachable; Regulus parses JSON from requests, policy files and imported audit exports with Jackson 2."
+
+[[IgnoredVulns]]
+id = "GHSA-cxp5-3px4-pw24"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-databind 2.17.1, tools.jackson.core:jackson-databind 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-databind fixed in 2.18.11, 2.21.7, 2.22.3; tools.jackson.core:jackson-databind fixed in 3.1.7, 3.2.3). Reachability: reachable; Regulus parses JSON from requests, policy files and imported audit exports with Jackson 2."
+
+[[IgnoredVulns]]
+id = "GHSA-j3rv-43j4-c7qm"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-databind 2.17.1, tools.jackson.core:jackson-databind 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-databind fixed in 2.18.8, 2.21.4, 3.1.4; tools.jackson.core:jackson-databind fixed in 3.1.4). Reachability: not reachable; Regulus never enables Jackson default typing or polymorphic type info."
+
+[[IgnoredVulns]]
+id = "GHSA-q4xh-88c3-wmh7"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-databind 2.17.1, tools.jackson.core:jackson-databind 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-databind fixed in 2.18.10, 2.21.6, 2.22.2; tools.jackson.core:jackson-databind fixed in 3.1.6, 3.2.2). Reachability: reachable; Regulus parses JSON from requests, policy files and imported audit exports with Jackson 2."
+
+[[IgnoredVulns]]
+id = "GHSA-rmj7-2vxq-3g9f"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-databind 2.17.1, tools.jackson.core:jackson-databind 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-databind fixed in 2.18.8, 2.21.4, 3.1.4; tools.jackson.core:jackson-databind fixed in 3.1.4). Reachability: not reachable; Regulus never enables Jackson default typing or polymorphic type info."
+
+[[IgnoredVulns]]
+id = "GHSA-wv8q-qhhj-9h54"
+effectiveUntil = 2027-03-31
+reason = "High in com.fasterxml.jackson.core:jackson-databind 2.17.1, tools.jackson.core:jackson-databind 3.0.3. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (com.fasterxml.jackson.core:jackson-databind fixed in 2.18.11, 2.21.7, 2.22.3; tools.jackson.core:jackson-databind fixed in 3.1.7, 3.2.3). Reachability: not reachable; Regulus never enables Jackson default typing or polymorphic type info."
+
+[[IgnoredVulns]]
+id = "GHSA-g3pr-3p32-fp23"
+effectiveUntil = 2027-03-31
+reason = "High in io.micrometer:micrometer-core 1.13.0. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.micrometer:micrometer-core fixed in 1.15.12, 1.16.6). Reachability: reachable in apps that serve HTTP with Micrometer server instrumentation enabled."
+
+[[IgnoredVulns]]
+id = "GHSA-558v-64gr-wgg4"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec fixed in 4.1.136.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-mj4r-2hfc-f8p6"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec fixed in 4.1.133.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-cm33-6792-r9fm"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-dns 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-dns fixed in 4.1.133.Final, 4.2.13.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-57rv-r2g8-2cj3"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http fixed in 4.1.133.Final, 4.2.13.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-6jqx-86gh-f27w"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http fixed in 4.1.136.Final, 4.2.16.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-f6hv-jmp6-3vwv"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http 4.1.110.Final, io.netty:netty-codec-http2 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http fixed in 4.1.133.Final, 4.2.13.Final; io.netty:netty-codec-http2 fixed in 4.1.133.Final, 4.2.13.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-jppx-w49h-x2qq"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http fixed in 4.1.136.Final, 4.2.16.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-mvh2-crg5-v77c"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http fixed in 4.1.136.Final, 4.2.16.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-pwqr-wmgm-9rr8"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http fixed in 4.1.132.Final, 4.2.10.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-93wv-jw9v-4972"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http2 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http2 fixed in 4.1.136.Final, 4.2.16.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-prj3-ccx8-p6x4"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http2 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http2 fixed in 4.1.124.Final, 4.2.4.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-w9fj-cfpg-grvv"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-codec-http2 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-codec-http2 fixed in 4.1.132.Final, 4.2.11.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-3qp7-7mw8-wx86"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-handler 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-handler fixed in 4.1.135.Final, 4.2.15.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-4g8c-wm8x-jfhw"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-handler 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-handler fixed in 4.1.118.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-c4c3-7fpv-j4q5"
+effectiveUntil = 2027-03-31
+reason = "Critical in io.netty:netty-handler 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-handler fixed in 4.1.137.Final, 4.2.17.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-c653-97m9-rcg9"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-handler 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-handler fixed in 4.1.135.Final, 4.2.15.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-x4gw-5cx5-pgmh"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-handler 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-handler fixed in 4.1.135.Final, 4.2.15.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-5pvg-856g-cp85"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-resolver-dns 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-resolver-dns fixed in 4.1.135.Final, 4.2.15.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-676x-f7gg-47vc"
+effectiveUntil = 2027-03-31
+reason = "High in io.netty:netty-resolver-dns 4.1.110.Final. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (io.netty:netty-resolver-dns fixed in 4.1.135.Final, 4.2.15.Final). Reachability: in the ADK modules and regulus-server Netty is only on the classpath for docker-java (ADK container code executor), which Regulus does not call; regulus-server uses the JDK HttpServer. In regulus-ai-agents-spring-boot-starter it backs the WebClient (MCP and A2A clients) and a WebFlux server if the app runs one, so treat as reachable there."
+
+[[IgnoredVulns]]
+id = "GHSA-pq2g-wx69-c263"
+effectiveUntil = 2027-03-31
+reason = "High in net.minidev:json-smart 2.5.1. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (net.minidev:json-smart fixed in 2.5.2). Reachability: reachable through json-path in regulus-ai-policy on deeply nested input."
+
+[[IgnoredVulns]]
+id = "GHSA-hf6x-8p5f-cgmf"
+effectiveUntil = 2027-03-31
+reason = "High in org.apache.httpcomponents.core5:httpcore5 5.2.4. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.apache.httpcomponents.core5:httpcore5 fixed in 5.4.3, 5.5-beta2). Reachability: on the classpath through docker-java only; not reached from Regulus code. The Spring Boot BOM also downgrades ADK's httpclient5 5.5.1 to 5.3.1."
+
+[[IgnoredVulns]]
+id = "GHSA-v3jc-474w-2wm6"
+effectiveUntil = 2027-03-31
+reason = "High in org.apache.httpcomponents.core5:httpcore5-h2 5.2.4. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.apache.httpcomponents.core5:httpcore5-h2 fixed in 5.4.3, 5.5-beta2). Reachability: on the classpath through docker-java only; not reached from Regulus code. The Spring Boot BOM also downgrades ADK's httpclient5 5.5.1 to 5.3.1."
+
+[[IgnoredVulns]]
+id = "GHSA-rc42-6c7j-7h5r"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework.boot:spring-boot 3.3.0. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework.boot:spring-boot fixed in 3.3.11, 3.4.5). Reachability: reachable in apps that use the starters with actuator endpoints exposed and Spring Security matchers."
+
+[[IgnoredVulns]]
+id = "GHSA-wwpq-f5c3-7hvx"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework.boot:spring-boot 3.3.0. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework.boot:spring-boot fixed in 3.5.14, 4.0.6). Reachability: local-only (shared temp directory on the host); low exposure in containers."
+
+[[IgnoredVulns]]
+id = "GHSA-qrf8-rpgm-gx6r"
+effectiveUntil = 2027-03-31
+reason = "Critical in org.springframework.boot:spring-boot-actuator-autoconfigure 3.3.0, org.springframework.boot:spring-boot-autoconfigure 3.3.0. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework.boot:spring-boot-actuator-autoconfigure fixed in no release yet; org.springframework.boot:spring-boot-autoconfigure fixed in no release yet). Reachability: reachable in apps that use the starters with actuator endpoints exposed and Spring Security matchers."
+
+[[IgnoredVulns]]
+id = "GHSA-mgvc-8q2h-5pgc"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework.boot:spring-boot-starter-actuator 3.3.0. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework.boot:spring-boot-starter-actuator fixed in 3.5.12, 4.0.4). Reachability: reachable in apps that use the starters with actuator endpoints exposed and Spring Security matchers."
+
+[[IgnoredVulns]]
+id = "GHSA-9fw2-h3hf-293r"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework.data:spring-data-commons 3.3.0. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework.data:spring-data-commons fixed in 3.5.12, 4.0.6). Reachability: possible in apps that use regulus-ai-persistence repositories with web binding; not assessed further."
+
+[[IgnoredVulns]]
+id = "GHSA-96vf-qc2m-7q49"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework:spring-beans 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-beans fixed in 7.0.9). Reachability: possible in any app using the starters; not assessed per call site."
+
+[[IgnoredVulns]]
+id = "GHSA-jmp9-x22r-554x"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework:spring-core 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-core fixed in 6.2.11). Reachability: possible in any app using the starters; not assessed per call site."
+
+[[IgnoredVulns]]
+id = "GHSA-r5w3-xv2f-j59q"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework:spring-expression 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-expression fixed in 6.2.19, 7.0.8). Reachability: possible in any app using the starters; not assessed per call site."
+
+[[IgnoredVulns]]
+id = "GHSA-9qf2-26p9-2q2q"
+effectiveUntil = 2027-03-31
+reason = "Critical in org.springframework:spring-webflux 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-webflux fixed in 7.0.9). Reachability: reachable only in apps that serve HTTP with WebFlux through the agents starter; Regulus's own WebFlux use is client-side."
+
+[[IgnoredVulns]]
+id = "GHSA-cx7f-g6mp-7hqm"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework:spring-webflux 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-webflux fixed in 6.1.13). Reachability: reachable only in apps that serve HTTP with WebFlux through the agents starter; Regulus's own WebFlux use is client-side."
+
+[[IgnoredVulns]]
+id = "GHSA-g5vr-rgqm-vf78"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework:spring-webflux 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-webflux fixed in 6.1.14). Reachability: reachable only in apps that serve HTTP with WebFlux through the agents starter; Regulus's own WebFlux use is client-side."
+
+[[IgnoredVulns]]
+id = "GHSA-vw3r-pj6g-mjg8"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework:spring-webflux 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-webflux fixed in 7.0.9). Reachability: reachable only in apps that serve HTTP with WebFlux through the agents starter; Regulus's own WebFlux use is client-side."
+
+[[IgnoredVulns]]
+id = "GHSA-x23c-287f-qqv5"
+effectiveUntil = 2027-03-31
+reason = "High in org.springframework:spring-webflux 6.1.8. Version set by the Spring Boot 3.3.0 BOM (imported by regulus-ai-bom). Fixed by the Spring Boot upgrade follow-up. (org.springframework:spring-webflux fixed in 6.2.19, 7.0.8). Reachability: reachable only in apps that serve HTTP with WebFlux through the agents starter; Regulus's own WebFlux use is client-side."
+
+[[IgnoredVulns]]
+id = "GHSA-98qh-xjc8-98pq"
+effectiveUntil = 2027-03-31
+reason = "High in org.postgresql:postgresql 42.7.3. Declared directly as runtimeOnly 42.7.3 in regulus-ai-persistence and regulus-cli. Fixed by the pgjdbc bump follow-up (42.7.11). (org.postgresql:postgresql fixed in 42.7.11). Reachability: reachable when the persistence layer or the CLI connects to a PostgreSQL server that requests SCRAM auth (a hostile or compromised server)."
+
+[[IgnoredVulns]]
+id = "GHSA-574f-3g2m-x479"
+effectiveUntil = 2027-03-31
+reason = "Critical in org.bouncycastle:bcprov-jdk18on 1.82. Comes from Google ADK 2.0.0 through docker-java (bcpkix). Fixed by constraining Bouncy Castle to 1.85 or a newer ADK. (org.bouncycastle:bcprov-jdk18on fixed in 1.80.2, 1.81.1, 1.84). Reachability: not reached from Regulus code; only docker-java's TLS setup uses it."
+
+[[IgnoredVulns]]
+id = "GHSA-9pwp-9qqc-pr26"
+effectiveUntil = 2027-03-31
+reason = "Critical in org.bouncycastle:bcprov-jdk18on 1.82. Comes from Google ADK 2.0.0 through docker-java (bcpkix). Fixed by constraining Bouncy Castle to 1.85 or a newer ADK. (org.bouncycastle:bcprov-jdk18on fixed in 1.85). Reachability: not reached from Regulus code; only docker-java's TLS setup uses it."
+
+[[IgnoredVulns]]
+id = "GHSA-cggx-vw4r-j93f"
+effectiveUntil = 2027-03-31
+reason = "High in org.bouncycastle:bcprov-jdk18on 1.82. Comes from Google ADK 2.0.0 through docker-java (bcpkix). Fixed by constraining Bouncy Castle to 1.85 or a newer ADK. (org.bouncycastle:bcprov-jdk18on fixed in 1.85). Reachability: not reached from Regulus code; only docker-java's TLS setup uses it."
+
+[[IgnoredVulns]]
+id = "GHSA-p93r-85wp-75v3"
+effectiveUntil = 2027-03-31
+reason = "High in org.bouncycastle:bcprov-jdk18on 1.82. Comes from Google ADK 2.0.0 through docker-java (bcpkix). Fixed by constraining Bouncy Castle to 1.85 or a newer ADK. (org.bouncycastle:bcprov-jdk18on fixed in 1.80.2, 1.84). Reachability: not reached from Regulus code; only docker-java's TLS setup uses it."
+
+[[IgnoredVulns]]
+id = "GHSA-qp49-qgx5-5m26"
+effectiveUntil = 2027-03-31
+reason = "High in org.bouncycastle:bcprov-jdk18on 1.82. Comes from Google ADK 2.0.0 through docker-java (bcpkix). Fixed by constraining Bouncy Castle to 1.85 or a newer ADK. (org.bouncycastle:bcprov-jdk18on fixed in 1.85). Reachability: not reached from Regulus code; only docker-java's TLS setup uses it."
+
+[[IgnoredVulns]]
+id = "GHSA-2m67-wjpj-xhg9"
+effectiveUntil = 2027-03-31
+reason = "High in tools.jackson.core:jackson-core 3.0.3. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (tools.jackson.core:jackson-core fixed in 3.1.1). Reachability: only if an agent uses ADK MCP toolsets; Regulus code uses Jackson 2."
+
+[[IgnoredVulns]]
+id = "GHSA-6v53-7c9g-w56r"
+effectiveUntil = 2027-03-31
+reason = "High in tools.jackson.core:jackson-core 3.0.3. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (tools.jackson.core:jackson-core fixed in 3.1.0). Reachability: only if an agent uses ADK MCP toolsets; Regulus code uses Jackson 2."
+
+[[IgnoredVulns]]
+id = "GHSA-xxph-c9ww-hj94"
+effectiveUntil = 2027-03-31
+reason = "High in com.google.guava:guava 33.5.0-jre. Comes from Google ADK 2.0.0 through google-auth-library-oauth2-http. Fixed by a Guava constraint once a fixed -jre release is confirmed. (com.google.guava:guava fixed in 33.7.2-android). Reachability: only through Java deserialization of Guava collections, which Regulus does not do."

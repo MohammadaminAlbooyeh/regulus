@@ -1,0 +1,71 @@
+# Example policy for a service that is not an ADK agent (voicegate call recording).
+# Load with `regulus-server serve --policy examples/non-adk-service/voicegate-policy.yaml`.
+# Rules are tried in order before the profiles' built-in rules; the first match decides.
+apiVersion: regulus.esploro.io/v1
+kind: PolicySet
+metadata:
+  id: voicegate-service-policy
+  version: "2026.12.1"
+  title: Voicegate control-plane policy for non-ADK service actions
+spec:
+  rules:
+    - id: voicegate-delete-job-confirmation
+      description: Deleting a recording job needs a human confirmation.
+      clause: "voicegate.retention.control.3"
+      when:
+        target:
+          kind: tool
+          id: voicegate.delete_job
+      then:
+        effect: require_confirmation
+        code: voicegate_delete_job_confirmation
+        reason: Deleting a call recording job requires human confirmation.
+
+    - id: voicegate-read-transcript-approved-purpose
+      description: Transcripts may be read only for listed purposes.
+      clause: "UK GDPR Art. 5(1)(b)"
+      when:
+        target:
+          kind: tool
+          id: voicegate.read_transcript
+        purpose: [TRANSCRIPT_REVIEW, COMPLAINT_INVESTIGATION, REGULATORY_REPORTING]
+      then:
+        effect: allow
+        code: voicegate_purpose_allowed
+        reason: Transcript read is within an approved purpose.
+
+    - id: voicegate-read-transcript-other-purpose
+      clause: "UK GDPR Art. 5(1)(b)"
+      when:
+        target:
+          kind: tool
+          id: voicegate.read_transcript
+      then:
+        effect: block
+        code: purpose_not_allowed
+        reason: Reading transcripts requires an approved purpose code.
+
+    - id: voicegate-export-bundle-reviewer
+      description: Only a caller carrying the reviewer attribute may export a bundle.
+      clause: "FCA SYSC 3.2.6R"
+      when:
+        target:
+          kind: tool
+          id: voicegate.export_bundle
+        attributes:
+          reviewer: "true"
+      then:
+        effect: allow
+        code: voicegate_reviewer_approved
+        reason: Export by a reviewer is allowed.
+
+    - id: voicegate-export-bundle-reviewer-required
+      clause: "FCA SYSC 3.2.6R"
+      when:
+        target:
+          kind: tool
+          id: voicegate.export_bundle
+      then:
+        effect: block
+        code: reviewer_required
+        reason: Exporting a call bundle requires a reviewer attribute.

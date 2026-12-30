@@ -1,0 +1,17 @@
+{
+  "proof_id": "REGULOG-fixture-nonfinite",
+  "regulog_version": "0.3.0",
+  "evaluated_at": "2026-12-29T12:00:00.000000+00:00",
+  "inputs": {
+    "values": [
+      NaN,
+      Infinity,
+      -Infinity
+    ]
+  },
+  "verdict": {
+    "ok": false
+  },
+  "rule_pack_digests": {},
+  "record_sha256": "0951bf991605a99af7415bf04a1e35271d7dddcabefce75bdad6f1daf0f03d89"
+}

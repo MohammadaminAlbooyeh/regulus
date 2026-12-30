@@ -22,8 +22,14 @@ You need JDK 21. The Gradle wrapper (Gradle 8.14) is checked in; do not install 
 ./gradlew --no-daemon :platform:cli:regulus-cli:shadowJar
 java -jar platform/cli/regulus-cli/build/libs/regulus-cli-*-SNAPSHOT.jar --version
 
-# Build and test against a different ADK version (what the nightly job does)
-./gradlew build -x :platform:core:regulus-ai-persistence:test -PadkVersion=1.16.0
+# Build and test against a different ADK version (what the nightly job does). Lenient because
+# gradle/verification-metadata.xml only has checksums for the pinned ADK version.
+./gradlew --dependency-verification lenient build -x :platform:core:regulus-ai-persistence:test -PadkVersion=1.16.0
+
+# After adding or bumping a dependency or plugin: refresh the checksums, then check the diff
+# (see CONTRIBUTING.md, "Dependencies: checksums and the advisory scan")
+./gradlew --no-daemon --write-verification-metadata sha256 help build osvLockfile \
+  :platform:cli:regulus-cli:shadowJar :platform:server:regulus-server:shadowJar publishToMavenLocal
 
 # The control plane for other ADK languages, and the Python adapter against it
 ./gradlew :platform:server:regulus-server:shadowJar
@@ -56,8 +62,11 @@ board before working on that module.
 
 - `ci.yml` (push and pull request to `main`): `build` job runs the Gradle command above plus the CLI
   smoke test on JDK 21 (Temurin); `python-adapter` job starts `regulus-server`, runs the Python
-  adapter's tests and example against it, and verifies the audit chain; `docs` job runs
-  `mkdocs build --strict` in `documentation/`.
+  adapter's tests and example against it, and verifies the audit chain; `dependency-scan` job
+  writes each shipped module's runtime classpath (`./gradlew osvLockfile`), scans it with
+  OSV-Scanner and fails on a high or critical finding not suppressed in `config/osv-scanner.toml`;
+  `docs` job runs `mkdocs build --strict` in `documentation/`. Every Gradle build checks artefact
+  checksums against `gradle/verification-metadata.xml`.
 - `nightly-adk.yml`: reads the ADK versions from Maven Central's `maven-metadata.xml`, builds and
   tests against the newest 1.x and the newest release, and files an `adk-drift` issue per failing
   version.

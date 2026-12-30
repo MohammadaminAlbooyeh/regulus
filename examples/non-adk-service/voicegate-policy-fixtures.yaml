@@ -1,0 +1,69 @@
+# Offline fixtures for `regulus policy test`, exercising the same voicegate cases as
+# the regulus-server test and check.py.
+fixtures:
+  - name: delete_job requires confirmation
+    input:
+      tenant: acme-uk
+      purpose: TRANSCRIPT_REVIEW
+      target: { kind: tool, id: voicegate.delete_job }
+    expect:
+      effect: require_confirmation
+      rule: voicegate-delete-job-confirmation
+      code: voicegate_delete_job_confirmation
+      clause: "voicegate.retention.control.3"
+
+  - name: read_transcript allows a listed purpose
+    input:
+      tenant: acme-uk
+      purpose: COMPLAINT_INVESTIGATION
+      target: { kind: tool, id: voicegate.read_transcript }
+    expect:
+      effect: allow
+      rule: voicegate-read-transcript-approved-purpose
+      code: voicegate_purpose_allowed
+      clause: "UK GDPR Art. 5(1)(b)"
+
+  - name: read_transcript blocks an unlisted purpose
+    input:
+      tenant: acme-uk
+      purpose: MARKETING
+      target: { kind: tool, id: voicegate.read_transcript }
+    expect:
+      effect: block
+      rule: voicegate-read-transcript-other-purpose
+      code: purpose_not_allowed
+      clause: "UK GDPR Art. 5(1)(b)"
+
+  - name: read_transcript blocks a missing purpose
+    input:
+      tenant: acme-uk
+      target: { kind: tool, id: voicegate.read_transcript }
+    expect:
+      effect: block
+      rule: voicegate-read-transcript-other-purpose
+      code: purpose_not_allowed
+      clause: "UK GDPR Art. 5(1)(b)"
+
+  - name: export_bundle allows a reviewer
+    input:
+      tenant: acme-uk
+      purpose: REGULATORY_REPORTING
+      target: { kind: tool, id: voicegate.export_bundle }
+      attributes:
+        reviewer: "true"
+    expect:
+      effect: allow
+      rule: voicegate-export-bundle-reviewer
+      code: voicegate_reviewer_approved
+      clause: "FCA SYSC 3.2.6R"
+
+  - name: export_bundle blocks without a reviewer
+    input:
+      tenant: acme-uk
+      purpose: REGULATORY_REPORTING
+      target: { kind: tool, id: voicegate.export_bundle }
+    expect:
+      effect: block
+      rule: voicegate-export-bundle-reviewer-required
+      code: reviewer_required
+      clause: "FCA SYSC 3.2.6R"

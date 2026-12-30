@@ -7,7 +7,7 @@ Start the control plane first (from the repository root):
         serve --profiles eu-ai-act,uk-gdpr,fca-sysc --deployment-region europe-west2 \\
         --audit-file build/regulus-python-audit.jsonl
 
-Then, with this package installed (``pip install -e adapters/python``):
+Then, with this package installed (``pip install -e 'adapters/python[adk]'``):
 
     REGULUS_SERVER_TOKEN=dev-token python adapters/python/examples/quickstart.py
 

@@ -1,0 +1,33 @@
+{
+  "proof_id": "REGULOG-fixture-unicode",
+  "regulog_version": "0.3.0",
+  "evaluated_at": "2026-12-29T12:00:00.000000+00:00",
+  "inputs": {
+    "city": "Z\u00fcrich",
+    "jp": "\u65e5\u672c\u8a9e\u306e\u30c6\u30ad\u30b9\u30c8",
+    "emoji": "\ud83d\ude00 and \ud83c\uddec\ud83c\udde7",
+    "combining": "e\u0301 vs \u00e9",
+    "rtl": "\u0645\u0631\u062d\u0628\u0627",
+    "line_sep": "a\u2028b\u2029c",
+    "del_and_bom": "x\u007fy\ufeffz",
+    "keys": {
+      "\u00e9": 1,
+      "e": 2,
+      "\uffff": 3,
+      "\ud835\udd38": 4,
+      "Z": 5,
+      "a": 6,
+      "10": 7,
+      "9": 8
+    }
+  },
+  "verdict": {
+    "status": "COMPLIANT",
+    "note": "\u00dcberpr\u00fcfung bestanden"
+  },
+  "rule_pack_digests": {
+    "UK": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "\u00c9U": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "record_sha256": "d4933dad1797541d1ade01755d71426bceef8cdc23f158260ec6f9bb831c76c8"
+}

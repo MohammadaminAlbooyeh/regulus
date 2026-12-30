@@ -14,6 +14,9 @@ dependencies {
 
     api(project(":platform:core:regulus-ai-governance"))
     api(project(":platform:core:regulus-ai-compliance"))
+    // The audit chain export an mpl interaction record links into: the same sealed-event JSONL
+    // and verifier `regulus audit verify` uses (SealedAuditEvent, HashChainAuditChain).
+    implementation(project(":platform:core:regulus-ai-observability"))
 
     // Vendor adapters use the JDK's built-in java.net.http.HttpClient so the
     // module stays light and Spring-agnostic. Reliable delivery (outbox, retry,
@@ -22,6 +25,8 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-databind")
     // Required to serialise java.time.Instant in the GrcEvidenceEnvelope.
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
+    // SealedAuditEvent holds an Optional<String> signature.
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8")
     implementation("org.slf4j:slf4j-api")
 
     compileOnly("org.projectlombok:lombok")

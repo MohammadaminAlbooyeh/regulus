@@ -1,0 +1,70 @@
+{
+  "proof_id": "REGULOG-fixture-nested",
+  "regulog_version": "0.3.0",
+  "evaluated_at": "2026-12-29T12:00:00.000000+00:00",
+  "inputs": {
+    "empty_list": [],
+    "empty_obj": {},
+    "list_of_empties": [
+      [],
+      {},
+      [
+        []
+      ],
+      [
+        {}
+      ]
+    ],
+    "deep": {
+      "a": {
+        "b": {
+          "c": {
+            "d": [
+              1,
+              [
+                2,
+                [
+                  3,
+                  {
+                    "e": null
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "bools": [
+      true,
+      false,
+      null
+    ],
+    "mixed": [
+      {
+        "z": 1,
+        "a": [
+          {
+            "y": [],
+            "b": {}
+          }
+        ]
+      }
+    ]
+  },
+  "verdict": {
+    "regimes": {
+      "UK": {
+        "violations": [],
+        "citations": [
+          {
+            "source": "COBS 4.12A",
+            "steps": []
+          }
+        ]
+      }
+    }
+  },
+  "rule_pack_digests": {},
+  "record_sha256": "d175783c03f961b58708519665f8ae90596f2e4a10e07a7a9873d593c264769a"
+}

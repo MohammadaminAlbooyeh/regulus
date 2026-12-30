@@ -170,6 +170,7 @@ nav:
           - MetricStream: governance/grc/metricstream.md
           - Generic webhook: governance/grc/webhook.md
       - Evidence schema: governance/evidence-schema.md
+      - Evidence import: governance/evidence-import.md
       - Program operating model: governance/program-operating-model.md
   - Operations:
       - Observability: operations/observability.md
@@ -190,6 +191,7 @@ nav:
       - BOM coordinates: reference/bom.md
       - CLI: reference/cli.md
       - Control-plane API: reference/control-plane-api.md
+      - Registering an autoxgb model: reference/registering-autoxgb-model.md
       - Audit chain canonical form: reference/audit-chain.md
       - YAML configuration: reference/configuration.md
       - Gradle plugin tasks: reference/gradle-plugin.md

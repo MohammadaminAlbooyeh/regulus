@@ -1,0 +1,42 @@
+{
+  "proof_id": "MPL-fixture-interaction",
+  "regulog_version": "0.3.0",
+  "evaluated_at": "2026-12-29T12:00:00.000000+00:00",
+  "inputs": {
+    "actor": "agent:trader-ü",
+    "arguments_semantic_hash": "b3:f5718e3432c0782e665bf7a771144c31afb3e63932c358823484205d28668746",
+    "arguments_sha256": "123e9b8e853b7a232d232cba33153fba9fe083e2887d41f8547a380be4bb1afa",
+    "kind": "mpl.interaction",
+    "method": "tools/call",
+    "mpl_version": "0.1.0",
+    "protocol": "mcp",
+    "redacted_arguments": null,
+    "request_id": 7,
+    "server": "broker-mcp:8080",
+    "tool": "place_order"
+  },
+  "verdict": {
+    "closegate": null,
+    "contract": {
+      "checked": true,
+      "errors": [],
+      "profile": "qom-basic",
+      "qom_passed": true,
+      "schema_valid": true,
+      "stype": "org.finance.Order.v1",
+      "valid": true
+    },
+    "forwarded": true,
+    "qom_scores_bp": {
+      "ic": 9512,
+      "sf": 10000
+    },
+    "regulus": null,
+    "response_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "upstream_status": 200
+  },
+  "rule_pack_digests": {
+    "mpl.contracts": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "record_sha256": "3573512f529511ce7d0cc043ac868018706cabdfd530281711e36878c5ea634c"
+}

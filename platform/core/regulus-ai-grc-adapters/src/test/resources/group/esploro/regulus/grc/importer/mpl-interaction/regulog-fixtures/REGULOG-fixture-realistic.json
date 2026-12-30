@@ -1,0 +1,49 @@
+{
+  "proof_id": "REGULOG-fixture-realistic",
+  "regulog_version": "0.3.0",
+  "evaluated_at": "2026-12-29T12:00:00.000000+00:00",
+  "inputs": {
+    "promotion": {
+      "id": "PROMO-001",
+      "channel": "social",
+      "text": "Invest in \u00a3BTC now \u2014 10% bonus!"
+    },
+    "client": {
+      "id": "C-42",
+      "categorisation": "restricted",
+      "jurisdiction": "UK"
+    },
+    "investment": {
+      "amount_gbp": 2500.5,
+      "asset": "BTC"
+    }
+  },
+  "verdict": {
+    "compliant": false,
+    "violations": [
+      {
+        "rule": "risk_warning_missing",
+        "citation": "COBS 4.12A.36R",
+        "severity": "high"
+      },
+      {
+        "rule": "incentive_prohibited",
+        "citation": "COBS 4.12A.18R",
+        "severity": "high"
+      }
+    ],
+    "derivation": [
+      [
+        "violation",
+        [
+          "PROMO-001",
+          "risk_warning_missing"
+        ]
+      ]
+    ]
+  },
+  "rule_pack_digests": {
+    "UK": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "record_sha256": "864d1bd9a2c2a75ff6f76942a801509db602d5a0bc9a868597e854319a1ecc98"
+}
