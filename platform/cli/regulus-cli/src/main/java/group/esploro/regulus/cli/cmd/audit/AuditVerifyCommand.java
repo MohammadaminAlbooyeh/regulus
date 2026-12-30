@@ -130,6 +130,12 @@ public final class AuditVerifyCommand implements Callable<Integer> {
                             + lineNumber + ": " + e.getMessage());
                     return 2;
                 }
+                if (sealed == null) {
+                    // Jackson reads a line that is just "null" as null instead of throwing.
+                    err.println("regulus audit verify: failed to parse line "
+                            + lineNumber + ": not a sealed audit event");
+                    return 2;
+                }
                 chains.computeIfAbsent(sealed.chainId(), id -> new ArrayList<>()).add(sealed);
             }
         } catch (Exception e) {
