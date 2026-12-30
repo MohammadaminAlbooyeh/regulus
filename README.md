@@ -55,7 +55,7 @@ built and tested; some is not built yet. Please read this before evaluating it.
 - **Gaps in the plugins.** The kill-switch plugin's dual control checks two different operator
   names, not the identity-gated dual control in the kill-switch module ([#87](https://github.com/esploro-group/regulus/issues/87)); models
   missing from the registry get the least restrictive tier ([#86](https://github.com/esploro-group/regulus/issues/86)).
-- **ADK Go and TypeScript adapters** ([#92](https://github.com/esploro-group/regulus/issues/92), [#93](https://github.com/esploro-group/regulus/issues/93)).
+- **ADK TypeScript adapter** ([#93](https://github.com/esploro-group/regulus/issues/93)).
 - RFC 9421 signing for cross-org A2A calls: `HttpMessageSignatureSigner.sign()` and `verify()`
   throw ([#22](https://github.com/esploro-group/regulus/issues/22)).
 - Per-event signatures on the audit chain: the chain records a key id but does not sign
@@ -80,9 +80,8 @@ tracked on the [roadmap board](https://github.com/orgs/esploro-group/projects/1)
   [#10](https://github.com/esploro-group/regulus/issues/10)), and ADK Python is supported through
   `regulus-server`. Still open: a scaffold quickstart that works from published artefacts
   ([#6](https://github.com/esploro-group/regulus/issues/6)), signed cross-org A2A calls
-  ([#22](https://github.com/esploro-group/regulus/issues/22)), and the Go and TypeScript adapters
-  ([#92](https://github.com/esploro-group/regulus/issues/92),
-  [#93](https://github.com/esploro-group/regulus/issues/93)).
+  ([#22](https://github.com/esploro-group/regulus/issues/22)), and the TypeScript adapter
+  ([#93](https://github.com/esploro-group/regulus/issues/93)).
 - **[0.4: an audit trail and evidence you can rely on](https://github.com/esploro-group/regulus/milestone/2).**
   A durable, append-only audit chain ([#31](https://github.com/esploro-group/regulus/issues/31)) with per-event signatures
   ([#23](https://github.com/esploro-group/regulus/issues/23)), regulation profiles as versioned
