@@ -9,7 +9,7 @@ description = "Regulus compliance controls for Google ADK Python agents, enforce
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-authors = [{ name = "Esploro Group" }]
+authors = [{ name = "Skelf Research Limited" }]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "License :: OSI Approved :: MIT License",

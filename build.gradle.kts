@@ -138,7 +138,7 @@ subprojects {
                 developers {
                     developer {
                         id.set("esploro-group")
-                        name.set("Esploro")
+                        name.set("Skelf Research Limited")
                         email.set("hello@esploro.group")
                     }
                 }
