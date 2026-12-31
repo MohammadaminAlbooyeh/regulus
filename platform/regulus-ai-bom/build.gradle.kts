@@ -97,6 +97,9 @@ dependencies {
         api("tools.jackson.core:jackson-core:$jackson3MinVersion")
         api("tools.jackson.core:jackson-databind:$jackson3MinVersion")
         api("tools.jackson.dataformat:jackson-dataformat-yaml:$jackson3MinVersion")
+        // Guava, which Google ADK brings in (through google-auth-library) at 33.5.0-jre. This
+        // raises it to the first -jre release with the fix for CVE-2026-102554 (#427).
+        api("com.google.guava:guava:33.7.2-jre")
 
         // Validation
         api("org.hibernate.validator:hibernate-validator:8.0.1.Final")
