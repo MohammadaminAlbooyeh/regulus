@@ -9,6 +9,7 @@
  * <p>{@link group.esploro.regulus.adk.a2a.signing.A2ARequestSigner} is the
  * single SPI seam. Key material is supplied via
  * {@link group.esploro.regulus.identity.crypto.KeyProvider} (shared with
- * audit chain signing — tenants configure key management once).
+ * audit chain signing — tenants configure key management once). What each key may assert
+ * is set separately, through {@link group.esploro.regulus.adk.a2a.signing.KeyBindingPolicy}.
  */
 package group.esploro.regulus.adk.a2a.signing;

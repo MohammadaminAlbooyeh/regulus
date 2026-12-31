@@ -32,6 +32,10 @@ of the site with that in mind. Open work is on the
   and `regulus audit verify <chain.jsonl>` checks a chain offline.
 - **Identity**: the canonical `Identity` model, the OIDC adapter and `OidcSecurityContextFilter`,
   and identity-gated dual control in `regulus-ai-kill-switch`.
+- **Signed cross-org A2A calls**: `HttpMessageSignatureSigner` signs and verifies RFC 9421 HTTP
+  Message Signatures with Ed25519 keys from a `KeyProvider`, covering the method, target URI,
+  body digest, tenant, correlation id, identity adapter and a caller `Identity` snapshot, with
+  nonce and timestamp replay protection. A `KeyBindingPolicy` limits the tenants each key may assert.
 - **ADK services**: the session, memory and artifact service wrappers check data residency at
   construction; `RegulusRetentionEventCompactor`; `RegulusComplianceBaseComputer`.
 - **GRC adapters**: ServiceNow IRM, OneTrust, MetricStream, webhook, Kafka, stdout. Unit tests
@@ -47,8 +51,6 @@ of the site with that in mind. Open work is on the
   retention is not applied to the audit events.
 - **Go and TypeScript adapters** for `regulus-server`
   ([#92](https://github.com/esploro-group/regulus/issues/92), [#93](https://github.com/esploro-group/regulus/issues/93)).
-- **RFC 9421 signing for A2A calls.** `HttpMessageSignatureSigner.sign()` and `verify()` throw.
-  Tracked in [#22](https://github.com/esploro-group/regulus/issues/22).
 - **Per-event audit signatures.** The chain records a key id but never signs. Tracked in
   [#23](https://github.com/esploro-group/regulus/issues/23).
 - **The scaffolded `/chat` endpoint** is a stub that echoes the request. It does not call a

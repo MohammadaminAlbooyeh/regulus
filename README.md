@@ -56,8 +56,6 @@ built and tested; some is not built yet. Please read this before evaluating it.
   names, not the identity-gated dual control in the kill-switch module ([#87](https://github.com/esploro-group/regulus/issues/87)); models
   missing from the registry get the least restrictive tier ([#86](https://github.com/esploro-group/regulus/issues/86)).
 - **ADK TypeScript adapter** ([#93](https://github.com/esploro-group/regulus/issues/93)).
-- RFC 9421 signing for cross-org A2A calls: `HttpMessageSignatureSigner.sign()` and `verify()`
-  throw ([#22](https://github.com/esploro-group/regulus/issues/22)).
 - Per-event signatures on the audit chain: the chain records a key id but does not sign
   ([#23](https://github.com/esploro-group/regulus/issues/23)).
 
@@ -79,8 +77,7 @@ tracked on the [roadmap board](https://github.com/orgs/esploro-group/projects/1)
   nightly tracking ([#9](https://github.com/esploro-group/regulus/issues/9),
   [#10](https://github.com/esploro-group/regulus/issues/10)), and ADK Python is supported through
   `regulus-server`. Still open: a scaffold quickstart that works from published artefacts
-  ([#6](https://github.com/esploro-group/regulus/issues/6)), signed cross-org A2A calls
-  ([#22](https://github.com/esploro-group/regulus/issues/22)), and the TypeScript adapter
+  ([#6](https://github.com/esploro-group/regulus/issues/6)) and the TypeScript adapter
   ([#93](https://github.com/esploro-group/regulus/issues/93)).
 - **[0.4: an audit trail and evidence you can rely on](https://github.com/esploro-group/regulus/milestone/2).**
   A durable, append-only audit chain ([#31](https://github.com/esploro-group/regulus/issues/31)) with per-event signatures
@@ -246,7 +243,7 @@ Act risk tier are not on it yet. `regulus audit verify` checks the chain offline
 - **Canonical identity plane** — one `Principal` + `Claims` shape; OIDC adapter included, SAML / mTLS / service-account JWT via the `IdentityAdapter` SPI.
 - **6 ADK `BasePlugin` classes** — policy, privacy, audit, kill switch, model risk, residency, plus `RegulusIdentityExpiryGuard`, running in ADK callbacks in a fixed order ([how a block is reported](documentation/docs/plugins/index.md#order-and-how-a-block-is-reported)).
 - **Control plane for other ADK languages** — `regulus-server` serves the same controls and audit chain over a local HTTP API (OpenAPI 3.1); [`adapters/python`](adapters/python/README.md) is the ADK Python plugin.
-- **ADK service extensions** — Vertex + Firestore sessions/memory, GCS artifact, retention compactor, computer-use, plus an A2A envelope. RFC 9421 signing for cross-org calls is in progress ([#22](https://github.com/esploro-group/regulus/issues/22)).
+- **ADK service extensions** — Vertex + Firestore sessions/memory, GCS artifact, retention compactor, computer-use, plus an A2A envelope with RFC 9421 HTTP Message Signatures (`HttpMessageSignatureSigner`) for cross-org calls.
 - **Opt-in audit integrity** — SHA-256 hash chain over every event and an offline verifier (`regulus audit verify <chain.jsonl>`). Per-event signatures are in progress ([#23](https://github.com/esploro-group/regulus/issues/23)).
 - **10 regulation profiles** — EU AI Act, GDPR, UK GDPR, DORA, NIS2, FCA SYSC, PRA SS1/23 + SS2/21, NHS DSPT, EHDS.
 - **6 governance frameworks** — NIST AI RMF + 600-1 GenAI Profile + a stub for the planned NIST Agent Interoperability Profile (categories from the concept note only), ISO/IEC 42001 (with SoA generator), ISO/IEC 23894, ISO/IEC 23053.
@@ -274,11 +271,11 @@ These are the design goals. Where a piece is not built yet, it says so.
   switches on a SHA-256 hash chain. Auditors verify the chain offline
   against a copy of the log; mutation, reorder, or gaps fail
   verification.
-- **Signed cross-org A2A calls (in progress).** The design signs outbound
-  JSON-RPC envelopes with RFC 9421 HTTP Message Signatures over method,
-  target URI, body digest, tenant id and correlation id, with nonce +
-  timestamp replay protection. The SPI is in place; the signer is not
-  implemented yet ([#22](https://github.com/esploro-group/regulus/issues/22)).
+- **Signed cross-org A2A calls.** Outbound JSON-RPC envelopes are signed with RFC 9421 HTTP Message
+  Signatures over method, target URI, body digest, tenant id, correlation id, identity adapter and
+  an encoded caller `Identity`, with Ed25519 keys from `KeyProvider` and nonce + timestamp replay
+  protection. The inbound side verifies the signature and reconstructs the caller's `Identity`
+  before policy guards run. A key may only assert the tenants bound to it.
 - **Identity-backed dual control.** Kill-switch activation and
   approval gate on `Identity` roles (`regulus.killswitch.requester /
   .approver / .emergency`), with approver-distinctness enforced on
@@ -317,7 +314,7 @@ rather than Spring AOP or bytecode rewriting.
 | `ToolConfirmation` | Vulnerable-customer and Art. 22 confirmations (`RegulusPolicyPlugin`) | Implemented; identity-gated kill-switch dual control not yet ([#87](https://github.com/esploro-group/regulus/issues/87)) |
 | `EventCompactor` | `RegulusRetentionEventCompactor` (regulation-aware retention) | Implemented |
 | `SessionService` / `MemoryService` / `ArtifactService` | `Regulus*` variants with residency at construction | Implemented |
-| A2A `RemoteA2AAgent` / `AgentExecutor` | `regulus-ai-adk-a2a` envelope with `A2ARequestSigner` (RFC 9421) for cross-org calls | Envelope implemented; signing not yet ([#22](https://github.com/esploro-group/regulus/issues/22)) |
+| A2A `RemoteA2AAgent` / `AgentExecutor` | `regulus-ai-adk-a2a` envelope with `A2ARequestSigner` (RFC 9421) for cross-org calls | Envelope + RFC 9421 signing implemented |
 | `BaseComputer` | `RegulusComplianceBaseComputer` | Implemented |
 
 `ToolConfirmation` is Google's HITL primitive. Regulus uses exactly that mechanism when a policy

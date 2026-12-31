@@ -1,9 +1,8 @@
 # Security architecture
 
 !!! note "Status"
-    This page is the design contract. Two parts are not implemented yet: RFC 9421
-    signing for A2A calls ([#22](https://github.com/esploro-group/regulus/issues/22)) and per-event audit signatures
-    ([#23](https://github.com/esploro-group/regulus/issues/23)). The hash chain and
+    This page is the design contract. One part is not implemented yet: per-event audit signatures
+    ([#23](https://github.com/esploro-group/regulus/issues/23)). RFC 9421 signing for A2A calls, the hash chain and
     `regulus audit verify` work today. The threat-model section below states what
     each control covers today; the per-boundary STRIDE model lives in the
     [Threat model](threat-model.md) page. See [Project status](../status.md).
@@ -275,13 +274,16 @@ public interface A2ARequestSigner {
 
 The signature base includes, in order:
 
-1. `"@method"` — request method (e.g. `POST`)
+1. `"@method"` — request method
 2. `"@target-uri"` — full URI
 3. `"content-digest"` — `sha-256=:...:` of the body
 4. `"regulus-tenant"` — caller tenant id
 5. `"regulus-correlation-id"` — correlation id, surfaced into the audit
    trail on the receiving side
 6. `"regulus-identity-adapter"` — which adapter minted the caller
+7. `"regulus-identity"` — base64url JSON snapshot of the caller's
+   `Identity` (principal, claims, provenance) so the verifier rebuilds the
+   exact identity the signer saw
 
 Replay protection: every signature carries a unique `nonce` parameter
 and a `created` timestamp. Verifiers reject nonces seen within the
@@ -301,6 +303,33 @@ public interface KeyProvider {
 The same `KeyProvider` is consumed by audit integrity — a tenant
 configures key management once. Concrete providers (in-process JCA, GCP
 KMS, HashiCorp Vault) live in separate starters.
+
+### Key bindings
+
+A valid signature proves which key signed a request, not that the key
+holder may speak for the tenant named in it. `HttpMessageSignatureSigner`
+therefore takes a `KeyBindingPolicy`, separate from `KeyProvider`, that
+says what each key id may assert. `verify()` checks it after the signature
+is valid and throws `SignatureException` if:
+
+- the key has no binding,
+- the asserted tenant is not one of the key's tenants, or
+- the binding limits identity adapters and the asserted adapter is not one
+  of them.
+
+```java
+KeyBindingPolicy bindings = KeyBindingPolicy.of(Map.of(
+        "partner-key-2026", KeyBinding.tenants("acme-bank").onlyAdapters("partner-oidc"),
+        "group-gateway-key", KeyBinding.anyTenant()));
+
+A2ARequestSigner signer = new HttpMessageSignatureSigner(keyProvider, bindings);
+```
+
+`KeyBinding.anyTenant()` is the only way to let a key sign for every
+tenant; there is no wildcard tenant id. With it, tenant isolation rests
+entirely on the key holder. The binding covers the tenant and the adapter
+only: the principal, roles and purpose codes are still taken from the
+signer's assertion.
 
 ## Audit integrity
 

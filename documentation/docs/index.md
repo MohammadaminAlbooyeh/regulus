@@ -79,7 +79,7 @@ of the unbuilt cost**. The Regulus column is the target design; see
 | Dual-control kill switch (Identity-gated) | ~4 engineer-weeks | One plugin + `KillSwitchAuthorizer` |
 | Audit pipeline + retention + erasure | ~6 engineer-weeks | One plugin + compactor |
 | Tamper-evident audit chain + offline verifier | ~3 engineer-weeks | Opt-in flag + `regulus audit verify` |
-| Cross-org A2A request signing (RFC 9421) | ~4 engineer-weeks | `A2ARequestSigner` SPI |
+| Cross-org A2A request signing (RFC 9421) | ~4 engineer-weeks | `HttpMessageSignatureSigner` (Ed25519) |
 | Residency proof + fail-closed startup | ~2 engineer-weeks | One plugin |
 | EU AI Act Annex III classification | ~5 engineer-weeks | One plugin |
 | NIST AI RMF / 600-1 control mapping | ~6 program-weeks | One framework binding |

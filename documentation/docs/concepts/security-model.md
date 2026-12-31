@@ -1,7 +1,8 @@
 # Security model
 
 !!! note "Status"
-    RFC 9421 signing for A2A calls is not implemented yet ([#22](https://github.com/esploro-group/regulus/issues/22)). See
+    RFC 9421 signing and verification for A2A calls is implemented in
+    `HttpMessageSignatureSigner` ([#22](https://github.com/esploro-group/regulus/issues/22)). See
     [Project status](../status.md).
 
 In regulated AI, "who is doing this?" is the first question every audit log

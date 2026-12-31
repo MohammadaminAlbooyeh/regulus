@@ -148,7 +148,6 @@ Open gaps are tracked outside this page:
 
 - [#87](https://github.com/esploro-group/regulus/issues/87) — kill-switch dual control uses operator names, not authenticated identities.
 - [#23](https://github.com/esploro-group/regulus/issues/23) — per-event audit signatures (the chain records a key id but never signs).
-- [#22](https://github.com/esploro-group/regulus/issues/22) — RFC 9421 signing for cross-org A2A calls (`HttpMessageSignatureSigner` throws today).
 - [#411](https://github.com/esploro-group/regulus/issues/411) — a redaction-only phase for tool arguments and results.
 - [#416](https://github.com/esploro-group/regulus/issues/416) — redaction for stored call transcripts (second caller for the #411 phase).
 - [#17](https://github.com/esploro-group/regulus/issues/17) — retention and erasure research (GDPR erasure vs long regulatory retention).

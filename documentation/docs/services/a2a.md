@@ -1,9 +1,8 @@
 # A2A envelope (`regulus-ai-adk-a2a`)
 
-!!! warning "Status: signing in progress"
-    The A2A envelope types exist, but RFC 9421 signing is not implemented yet:
-    `HttpMessageSignatureSigner.sign()` and `verify()` throw. Tracked in
-    [#22](https://github.com/esploro-group/regulus/issues/22); see [Project status](../status.md).
+!!! note "Status"
+    RFC 9421 signing and verification are implemented in `HttpMessageSignatureSigner`
+    ([#22](https://github.com/esploro-group/regulus/issues/22)); see [Project status](../status.md).
 
 ## In one sentence
 
