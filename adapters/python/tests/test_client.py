@@ -389,7 +389,7 @@ async def test_kill_switch_methods_raise_on_a_non_2xx_answer(call):
     assert exc.value.response.status_code == 503
 
 
-@pytest.mark.parametrize("bad_scope", ["", " ", "tenant", "app:", "app: ", "region:eu"])
+@pytest.mark.parametrize("bad_scope", ["", " ", "tenant", "app:", "app: ", "tenant: acme", "app:\tbank", "region:eu"])
 @pytest.mark.parametrize("call", [
     lambda c, s: c.kill_switch(s),
     lambda c, s: c.activate_kill_switch(s, "alice"),

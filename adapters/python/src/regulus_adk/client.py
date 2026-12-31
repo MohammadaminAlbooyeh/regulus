@@ -70,7 +70,7 @@ def _validate_scope(scope: object) -> str:
     if scope == "global":
         return scope
     prefix, sep, target = scope.partition(":")
-    if sep and prefix in ("app", "tenant", "agent") and target.strip():
+    if sep and prefix in ("app", "tenant", "agent") and target and target.strip() == target:
         return scope
     raise ValueError(f"invalid kill-switch scope {scope!r}; accepted forms: {accepted}")
 
