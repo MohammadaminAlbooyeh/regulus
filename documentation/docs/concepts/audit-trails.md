@@ -73,6 +73,20 @@ Field meanings:
 - `redactions` — tokens that were redacted from the prompt or response.
   Lets a future researcher know "something was here," without revealing it.
 
+### Caller identity
+
+When the caller's identity is known, each event's `metadata` also records how the
+caller was authenticated:
+
+- `identity_adapter` — the id of the identity adapter that authenticated the
+  caller, for example `oidc` (ADK session state `regulus.identity.adapter`).
+- `principal_type` — `HUMAN`, `SERVICE` or `AGENT` (ADK session state
+  `regulus.principal_type`, any case). Any other value is treated as unknown.
+
+Both keys are left out when the value is unknown. Events written before these
+keys existed are unchanged and still verify, and one chain can hold older and
+newer events.
+
 The full schema per active profile is at
 [Compliance → Coverage matrix](../compliance/coverage-matrix.md).
 

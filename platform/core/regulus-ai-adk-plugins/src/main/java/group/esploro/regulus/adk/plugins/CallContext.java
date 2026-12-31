@@ -1,9 +1,11 @@
 package group.esploro.regulus.adk.plugins;
 
+import group.esploro.regulus.identity.Principal;
 import group.esploro.regulus.policy.model.PolicyContext;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -22,6 +24,9 @@ import java.util.Map;
  * @param subjectId         data subject the call is about, if any
  * @param region            region the call is processed in, if known
  * @param identityExpiresAt expiry of the caller's token, if an identity is bound
+ * @param identityAdapter   id of the identity adapter that authenticated the caller, if known
+ * @param principalType     the caller's principal type ({@code HUMAN}, {@code SERVICE} or {@code AGENT}, in any case),
+ *                          if known; any other value is treated as unknown
  * @param attributes        further policy attributes, for example {@code vulnerable_customer}
  */
 public record CallContext(
@@ -35,10 +40,34 @@ public record CallContext(
         String subjectId,
         String region,
         Instant identityExpiresAt,
+        String identityAdapter,
+        String principalType,
         Map<String, String> attributes) {
 
     public CallContext {
         attributes = attributes == null ? Map.of() : Map.copyOf(attributes);
+        principalType = knownPrincipalType(principalType);
+    }
+
+    /** The constructor from before #142, for a caller without a known identity adapter or principal type. */
+    public CallContext(String appName, String agentName, String tenantId, String userId, String sessionId,
+                       String invocationId, String purposeCode, String subjectId, String region,
+                       Instant identityExpiresAt, Map<String, String> attributes) {
+        this(appName, agentName, tenantId, userId, sessionId, invocationId, purposeCode, subjectId, region,
+                identityExpiresAt, null, null, attributes);
+    }
+
+    /**
+     * {@code HUMAN}, {@code SERVICE} or {@code AGENT} in any case, normalised to upper case. Anything else
+     * is unknown ({@code null}), so a typo can never reach the audit trail as a new principal type.
+     */
+    private static String knownPrincipalType(String value) {
+        if (value == null) return null;
+        String upper = value.strip().toUpperCase(Locale.ROOT);
+        for (Principal.PrincipalType type : Principal.PrincipalType.values()) {
+            if (type.name().equals(upper)) return upper;
+        }
+        return null;
     }
 
     public static Builder builder() {
@@ -75,6 +104,8 @@ public record CallContext(
         if (targetId != null) b.attribute(PolicyDecider.TARGET_ID, targetId);
         if (tenantId != null) b.attribute("regulus.tenant", tenantId);
         if (subjectId != null) b.attribute("regulus.subject_id", subjectId);
+        if (identityAdapter != null) b.attribute("regulus.identity.adapter", identityAdapter);
+        if (principalType != null) b.attribute("regulus.principal_type", principalType);
         attributes.forEach(b::attribute);
         addArgs("", args, b);
         return b.build();
@@ -112,6 +143,8 @@ public record CallContext(
         private String subjectId;
         private String region;
         private Instant identityExpiresAt;
+        private String identityAdapter;
+        private String principalType;
         private final Map<String, String> attributes = new HashMap<>();
 
         public Builder appName(String v) { this.appName = v; return this; }
@@ -124,6 +157,8 @@ public record CallContext(
         public Builder subjectId(String v) { this.subjectId = v; return this; }
         public Builder region(String v) { this.region = v; return this; }
         public Builder identityExpiresAt(Instant v) { this.identityExpiresAt = v; return this; }
+        public Builder identityAdapter(String v) { this.identityAdapter = v; return this; }
+        public Builder principalType(String v) { this.principalType = v; return this; }
 
         public Builder attribute(String key, String value) {
             if (key != null && value != null) attributes.put(key, value);
@@ -137,7 +172,7 @@ public record CallContext(
 
         public CallContext build() {
             return new CallContext(appName, agentName, tenantId, userId, sessionId, invocationId,
-                    purposeCode, subjectId, region, identityExpiresAt, attributes);
+                    purposeCode, subjectId, region, identityExpiresAt, identityAdapter, principalType, attributes);
         }
     }
 }

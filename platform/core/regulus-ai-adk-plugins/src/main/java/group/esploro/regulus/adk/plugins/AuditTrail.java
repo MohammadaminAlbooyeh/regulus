@@ -176,6 +176,8 @@ public final class AuditTrail {
             putString(metadata, "purpose_code", ctx.purposeCode());
             putString(metadata, "subject_id", ctx.subjectId());
             putString(metadata, "region", ctx.region());
+            putString(metadata, "identity_adapter", ctx.identityAdapter());
+            putString(metadata, "principal_type", ctx.principalType());
         }
         return AuditEvent.builder()
                 .eventId(UUID.randomUUID().toString())
