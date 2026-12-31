@@ -76,7 +76,8 @@ board before working on that module.
 ## Layout
 
 - `gradle.properties`: `adkVersion`, the one place the Google ADK version is set (overridable with
-  `-PadkVersion`).
+  `-PadkVersion`), and `jackson3MinVersion` / `jacksonAnnotationsVersion`, the lowest Jackson 3 and
+  `jackson-annotations` allowed next to ADK's MCP SDK (enforced by the `jackson3Floor` task in `check`).
 - `platform/regulus-ai-bom/`: the BOM. It reads `adkVersion` and pins the Spring Boot and
   third-party versions.
 - `platform/core/`: libraries.

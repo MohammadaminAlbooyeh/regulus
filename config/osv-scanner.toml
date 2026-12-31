@@ -269,16 +269,6 @@ effectiveUntil = 2027-03-31
 reason = "High in org.bouncycastle:bcprov-jdk18on 1.82. Comes from Google ADK 2.0.0 through docker-java (bcpkix). Fixed by constraining Bouncy Castle to 1.85 or a newer ADK. (org.bouncycastle:bcprov-jdk18on fixed in 1.85). Reachability: not reached from Regulus code; only docker-java's TLS setup uses it."
 
 [[IgnoredVulns]]
-id = "GHSA-2m67-wjpj-xhg9"
-effectiveUntil = 2027-03-31
-reason = "High in tools.jackson.core:jackson-core 3.0.3. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (tools.jackson.core:jackson-core fixed in 3.1.1). Reachability: only if an agent uses ADK MCP toolsets; Regulus code uses Jackson 2."
-
-[[IgnoredVulns]]
-id = "GHSA-6v53-7c9g-w56r"
-effectiveUntil = 2027-03-31
-reason = "High in tools.jackson.core:jackson-core 3.0.3. Comes from Google ADK 2.0.0 through the MCP SDK (mcp-json-jackson3). Fixed by constraining tools.jackson to 3.1.7+ or a newer ADK. (tools.jackson.core:jackson-core fixed in 3.1.0). Reachability: only if an agent uses ADK MCP toolsets; Regulus code uses Jackson 2."
-
-[[IgnoredVulns]]
 id = "GHSA-xxph-c9ww-hj94"
 effectiveUntil = 2027-03-31
 reason = "High in com.google.guava:guava 33.5.0-jre. Comes from Google ADK 2.0.0 through google-auth-library-oauth2-http. Fixed by a Guava constraint once a fixed -jre release is confirmed. (com.google.guava:guava fixed in 33.7.2-android). Reachability: only through Java deserialization of Guava collections, which Regulus does not do."

@@ -12,6 +12,8 @@ dependencies {
     // ADK version comes from adkVersion in the root gradle.properties (the only place it
     // is set); -PadkVersion=X overrides it. The nightly workflow uses that for drift detection.
     val adkVersion: String = providers.gradleProperty("adkVersion").get()
+    // Jackson 3 floor, from jackson3MinVersion in the root gradle.properties.
+    val jackson3MinVersion: String = providers.gradleProperty("jackson3MinVersion").get()
 
     constraints {
         // Published artefacts deliberately kept out of this BOM:
@@ -89,6 +91,12 @@ dependencies {
         // JSON processing
         api("com.jayway.jsonpath:json-path:2.9.0")
         api("com.fasterxml.jackson.core:jackson-databind:2.17.0")
+        // Jackson 3, which Regulus code does not use: Google ADK brings it in through the
+        // MCP SDK (mcp-json-jackson3), which on its own resolves 3.0.3. These raise it to
+        // the floor in gradle.properties (#426); the jackson3Floor check guards it.
+        api("tools.jackson.core:jackson-core:$jackson3MinVersion")
+        api("tools.jackson.core:jackson-databind:$jackson3MinVersion")
+        api("tools.jackson.dataformat:jackson-dataformat-yaml:$jackson3MinVersion")
 
         // Validation
         api("org.hibernate.validator:hibernate-validator:8.0.1.Final")
