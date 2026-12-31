@@ -7,6 +7,7 @@ API may change between minor versions.
 ## [Unreleased]
 
 ### Added
+- Docs: a STRIDE threat model for the reference deployment and a data-handling page, with real control statuses and linked gaps (#71).
 - CI: a `dependency-scan` job scans the resolved runtime classpath of every shipped module with OSV-Scanner (`./gradlew osvLockfile` writes it to `build/osv/`), fails on a high or critical finding, and uploads the findings as the `osv-scan-report` artefact. Suppressions live only in `config/osv-scanner.toml`, each with a reason and an `effectiveUntil` date (#63).
 - Gradle dependency verification: `gradle/verification-metadata.xml` holds SHA-256 checksums for every artefact the build resolves, so a tampered or swapped jar fails the build. `CONTRIBUTING.md` explains how to refresh it after a dependency bump (#63).
 - Docs: registering an autoxgb model in regulus and choosing its risk tier (#220).
