@@ -37,7 +37,8 @@ A control reports its decision by type:
 Every decision other than a plain allow is written to the audit trail with the control, the
 code, the clause and the profile. The callers' details come from ADK session state:
 `regulus.purpose_code`, `regulus.subject_id`, `regulus.tenant_id`, `regulus.region`,
-`regulus.identity.expires_at` and `regulus.attr.<name>` (constants in `RegulusState`).
+`regulus.identity.expires_at`, `regulus.identity.adapter`, `regulus.principal_type` and
+`regulus.attr.<name>` (constants in `RegulusState`).
 
 Six `BasePlugin` implementations, plus `RegulusIdentityExpiryGuard`, make up the Regulus
 compliance plane. Each is a plain ADK plugin: no Spring requirement, no AOP, no parallel

@@ -30,6 +30,10 @@ public final class RegulusState {
     public static final String REGION = "regulus.region";
     /** ISO-8601 expiry of the caller's token, checked by the identity-expiry guard. */
     public static final String IDENTITY_EXPIRES_AT = "regulus.identity.expires_at";
+    /** Id of the identity adapter that authenticated the caller, for example {@code oidc}; recorded on audit events. */
+    public static final String IDENTITY_ADAPTER = "regulus.identity.adapter";
+    /** The caller's principal type: {@code HUMAN}, {@code SERVICE} or {@code AGENT} in any case; other values are ignored. */
+    public static final String PRINCIPAL_TYPE = "regulus.principal_type";
     /** Prefix for policy attributes: {@code regulus.attr.vulnerable_customer} becomes {@code vulnerable_customer}. */
     public static final String ATTRIBUTE_PREFIX = "regulus.attr.";
 
@@ -43,7 +47,9 @@ public final class RegulusState {
                 .subjectId(string(state.get(SUBJECT_ID)))
                 .tenantId(string(state.get(TENANT_ID)))
                 .region(string(state.get(REGION)))
-                .identityExpiresAt(instant(state.get(IDENTITY_EXPIRES_AT)));
+                .identityExpiresAt(instant(state.get(IDENTITY_EXPIRES_AT)))
+                .identityAdapter(string(state.get(IDENTITY_ADAPTER)))
+                .principalType(string(state.get(PRINCIPAL_TYPE)));
         state.forEach((key, value) -> {
             if (key.startsWith(ATTRIBUTE_PREFIX)) {
                 String name = key.substring(ATTRIBUTE_PREFIX.length());

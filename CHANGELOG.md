@@ -23,6 +23,8 @@ API may change between minor versions.
   `Content-Digest`, rejects timestamps outside the replay window and nonces seen within it, and
   returns the caller's `Identity` for `IdentityHolder`. Tested with an RFC 9421 Appendix B.2.6
   Ed25519 test vector and round-trip/tamper/replay cases (#22).
+- Audit events record how the caller was authenticated: `metadata.identity_adapter` and `metadata.principal_type`, read from the new ADK session-state keys `regulus.identity.adapter` and `regulus.principal_type` (`RegulusState.IDENTITY_ADAPTER`, `RegulusState.PRINCIPAL_TYPE`). The ADK policy context exposes them under the same names `PolicyContextBridge` already uses. `principal_type` accepts `HUMAN`, `SERVICE` or `AGENT` in any case (stored upper-cased) and treats anything else as unknown. Both keys are omitted when unknown, so older audit records are unchanged and still verify (#142).
+- Docs: a STRIDE threat model for the reference deployment and a data-handling page, with real control statuses and linked gaps (#71).
 - CI: a `dependency-scan` job scans the resolved runtime classpath of every shipped module with OSV-Scanner (`./gradlew osvLockfile` writes it to `build/osv/`), fails on a high or critical finding, and uploads the findings as the `osv-scan-report` artefact. Suppressions live only in `config/osv-scanner.toml`, each with a reason and an `effectiveUntil` date (#63).
 - Gradle dependency verification: `gradle/verification-metadata.xml` holds SHA-256 checksums for every artefact the build resolves, so a tampered or swapped jar fails the build. `CONTRIBUTING.md` explains how to refresh it after a dependency bump (#63).
 - Docs: registering an autoxgb model in regulus and choosing its risk tier (#220).

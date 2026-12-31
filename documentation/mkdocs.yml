@@ -110,6 +110,7 @@ nav:
       - EU vs UK landscape: concepts/eu-uk-landscape.md
       - Controller, processor, deployer: concepts/controller-processor-deployer.md
       - Security model: concepts/security-model.md
+      - Data handling: concepts/data-handling.md
       - Risk tiers: concepts/risk-tiers.md
       - Audit trails: concepts/audit-trails.md
       - Data residency: concepts/data-residency.md
@@ -182,6 +183,7 @@ nav:
       - Custom profiles: operations/custom-profiles.md
   - Advanced:
       - Security architecture: advanced/security-architecture.md
+      - Threat model: advanced/threat-model.md
       - Durable audit chain: advanced/durable-audit-chain.md
       - Custom policy guards: advanced/custom-policy-guards.md
       - Custom privacy filters: advanced/custom-privacy-filters.md
